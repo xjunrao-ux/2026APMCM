@@ -126,8 +126,27 @@ def render(data):
     out += ["限制平均等待时间在 60 秒处截尾，窗内无事件的回放贡献 60 秒。",""]
     out += table(("声型","150 m－50 m 的任一响应条件中位时间差（秒）"),[
         (CN.get(s,s),ci(e["any_change_50_to_150"][i],1,True)) for i,s in enumerate(SOUNDS)])
+    p_standard = e["standardized_response"]
+    natural = [sum(a[j][0] for a in p_standard[1:])/3 for j in range(1,4)]
+    control = [p_standard[0][j][0] for j in range(1,4)]
+    tv = {(r["distance"]):r["response"] for r in rows if r["sound"]=="tv"}
+    mod100 = next(r["response"] for r in rows if r["sound"]=="mod" and r["distance"]==100)
     out += [
         "模型条件中位潜伏期与实测状态分别保留在 JSON 中。","",
+        "### 潜伏期图与代表性条件图","",
+        "![合并版分项累积响应曲线](figures/q3_merged_latency_model.png)","",
+        "上排以全部回放为分母，展示截至各时点观察到行为的累计概率。自然声的窗末抬头、鸣叫、靠近概率依次为 "
+        +"、".join(f"**{p:.1%}**" for p in natural)+"，对照声为 "
+        +"、".join(f"{p:.1%}" for p in control)+"。下排以窗内有对应行为的回放为分母，"
+        "自然声和对照声的鸣叫时间曲线接近，抬头使用共同条件时间分布。对照靠近的空心点是发生模型给出的窗末概率。","",
+        "![固定为8只的分项概率和潜伏期矩阵](figures/q3_merged_latency_median.png)","",
+        f"以 tv 为例，50 到 150 m 的抬头发生概率从 **{tv[50]['HeadsUp']['p'][0]:.1%}** "
+        f"降至 **{tv[150]['HeadsUp']['p'][0]:.1%}**。条件鸣叫中位潜伏期从 "
+        f"**{tv[50]['Vocal']['median'][0]:.2f}** 增至 **{tv[150]['Vocal']['median'][0]:.2f} 秒**。"
+        f"mod 在 100 m 的预测鸣叫概率为 **{mod100['Vocal']['p'][0]:.2%}**，条件中位潜伏期为 "
+        f"**{mod100['Vocal']['median'][0]:.2f} 秒**，虚框同时保留实测 0/5 的标记。","",
+        "[累积曲线绘图代码](_q3_analysis/vivid_q3/plot_merged_latency_curves.py) · "
+        "[代表性条件绘图代码](_q3_analysis/vivid_q3/plot_merged_latency_median.py)","",
         "## 5. 响应强度","",
         f"每格为正值概率 % ／ 正值条件平均强度 ／ 每次回放平均强度，方括号为逐项 95% 区间。"
         f"企鹅数量同样固定为 8 只，播前鸣叫取其中位数 {data['strength_baseline']:g} 次。"

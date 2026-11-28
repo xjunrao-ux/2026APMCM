@@ -1,0 +1,400 @@
+% Insert with \input{q3_playback.tex} from the project root.
+% Requires amsmath, amssymb, booktabs, and graphicx, all loaded by apmcmthesis.
+\section{Behavioral responses to playback}
+\label{sec:q3-playback}
+
+\subsection{Overall response to natural calls and control sounds}
+\label{sec:q3-overall}
+
+The playback data comprise 139 pairs, each with one natural-call and one
+control-sound playback. We used the playback as the unit of observation and
+coded head raise, vocal response, and approach as
+$Y_i=(H_i,V_i,A_i)\in\{0,1\}^3$. A vocal response means that more calls were
+recorded after playback than before it. We defined an overall response as
+$R_i=\mathbb{1}\{H_i+V_i+A_i>0\}$. The raw comparison used the experiment
+pairs. The adjusted comparison also accounted for context, distance, and the
+number of penguins, since distances differed within 90 pairs and penguin
+counts differed within two pairs.
+
+\paragraph{Paired and adjusted estimates.}
+Let $n_{10}$ and $n_{01}$ be the numbers of pairs responding only to the
+natural call and only to the control, respectively. The raw difference is
+$(n_{10}-n_{01})/139$. Under the null of equal marginal response probabilities
+with independent pairs, $n_{10}$ conditional on $n_{10}+n_{01}$ follows a
+binomial distribution with success probability $1/2$. We used this exact
+McNemar comparison as a descriptive benchmark and accounted for repeated
+use of recordings in the model-based intervals below.
+
+For an adjusted comparison, let $a_i$ be the sound type, $c_i$ the context,
+$D_i$ the playback distance in metres, and $N_i$ the number of penguins.
+The model matrix $x_i$ includes an intercept, the main effects and
+interaction of sound type and context, and the terms
+$\log_2(D_i/80)$ and $\log_2(N_i/8)$. The reference levels are control and
+commuting. Under a Bernoulli likelihood, the response probability and the
+penalized objective are
+\begin{align}
+  p_i &= P(R_i=1\mid x_i)
+      = \bigl[1+\exp(-x_i^{\mathsf T}\beta)\bigr]^{-1},
+      \label{eq:q3-gate}\\
+  \mathcal L_R(\beta)
+      &= -\sum_{i=1}^{278}
+          \bigl[R_i\log p_i+(1-R_i)\log(1-p_i)\bigr]
+          +\frac12\sum_j\frac{\beta_j^2}{\tau_j^2}.
+      \label{eq:q3-penalty}
+\end{align}
+The coefficient-specific scales $\tau_j$ control shrinkage. We assigned each
+sound type in turn to every observed covariate profile while keeping context,
+distance, and penguin count fixed. The resulting standardized probability
+is $\bar p_a=278^{-1}\sum_i\widehat p(a,c_i,D_i,N_i)$. The overall
+natural-call contrast gives equal weight to flat, mod, and tv.
+
+\paragraph{Estimates and checks.}
+Natural calls elicited responses in 90 of 139 playbacks (64.75\%),
+compared with 18 of 139 controls (12.95\%). Of the 76 discordant pairs,
+74 responded only to the natural call. The raw difference was 51.80
+percentage points (pp), with two-sided exact $p=7.75\times10^{-20}$.
+After adjustment, the probabilities for control, flat, mod, and tv were
+13.41\%, 61.06\%, 63.89\%, and 67.60\%, respectively. The equal-weight
+natural-call estimate was 64.18\%, a difference of
+\textbf{50.78 pp} (95\% simultaneous interval [41.24, 60.31] pp).
+
+We selected model specifications by leaving out each natural-call recording
+track and all associated playback pairs in turn. The selected occurrence
+model achieved a held-out log loss of 0.4835. We estimated uncertainty with
+3,000 track bootstrap replicates, stratified by natural-call type and
+retaining complete pairs within resampled tracks. For families of probability
+contrasts, we used the bootstrap maximum of the absolute standardized
+deviations to obtain simultaneous intervals. The control comparisons are
+conditional on the single control recording used in the experiment.
+Restricting the raw analysis to 49 pairs with matching distances gave a
+51.02 pp difference. Replacing the log-transformed terms with linear terms,
+or dropping the interaction from the occurrence model, yielded adjusted
+differences of 50.64 and 45.45 pp, respectively.
+
+\subsection{Factors and individual responses}
+\label{sec:q3-factors}
+
+The three behaviors can occur in the same playback. To obtain their
+probabilities from a common model, let
+$\pi_k(x)=P(Y=k\mid R=1,x)$ be the probability of nonzero pattern $k$
+conditional on any response. For $b\in\{H,V,A\}$, the law of total probability
+then gives
+\begin{equation}
+  m_b(x)=P(Y_b=1\mid x)=p(x)\sum_{k:\,k_b=1}\pi_k(x).
+  \label{eq:q3-margin}
+\end{equation}
+For example, the head-raise probability is the sum of the probabilities of
+head raise alone, head raise with either of the other behaviors, and all
+three behaviors together. We estimate $\pi_k$ in
+Section~\ref{sec:q3-combos}.
+
+We compared sound types by averaging $m_b(x)$ over observed covariate
+profiles. For context contrasts, we used the 126 profiles in the common
+range of 20--150\,m and 2--10 penguins. Let $\bar m_b(a,c)$ denote the
+probability standardized over these profiles at sound type $a$ and context
+$c$. The context-specific natural-versus-control difference is
+\begin{equation}
+  \Delta_b(c)=\frac13\sum_{a\in\{\mathrm{flat,mod,tv}\}}\bar m_b(a,c)
+                   -\bar m_b(\mathrm{control},c).
+  \label{eq:q3-context}
+\end{equation}
+We compared contexts by subtracting these differences. For distance and
+penguin count, we set the focal variable to the two comparison values
+and averaged predictions over the same distribution of the remaining
+variables.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Adjusted probability differences by factor. Entries are in
+  percentage points with 95\% simultaneous intervals for the corresponding
+  comparison families.}
+  \label{tab:q3-factors}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Comparison & Head raise & Vocal response & Approach \\
+    \midrule
+    Natural vs.\ control & 30.38 [20.28, 40.49] & 45.87 [34.28, 57.47] & 14.05 [7.90, 20.21] \\
+    Searching vs.\ commuting$^{a}$ & 11.10 [$-1.28$, 23.49] & 20.18 [9.55, 30.81] & 6.20 [$-3.89$, 16.28] \\
+    After feeding vs.\ commuting$^{a}$ & $-7.17$ [$-26.03$, 11.68] & $-3.03$ [$-24.84$, 18.77] & $-2.00$ [$-11.17$, 7.17] \\
+    100 vs.\ 50\,m$^{b}$ & $-9.67$ [$-19.99$, 0.65] & $-4.35$ [$-15.89$, 7.18] & $-4.22$ [$-10.55$, 2.12] \\
+    8 vs.\ 4 penguins$^{b}$ & $-4.83$ [$-11.27$, 1.61] & $-6.09$ [$-13.06$, 0.87] & $-1.99$ [$-5.50$, 1.53] \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip
+  {\footnotesize $^{a}$ Change in the natural-versus-control difference.
+  \quad $^{b}$ Comparison within natural calls, giving equal weight to each type.\par}
+\end{table}
+
+Natural calls increased the predicted probability of all three behaviors
+relative to the control, with the largest difference for vocal response
+(Table~\ref{tab:q3-factors}). Each natural-call type exceeded the control for
+all three behaviors, while pairwise differences among the natural-call
+types had intervals spanning zero. The natural-versus-control difference
+was larger during searching than during commuting by 20.18 pp for vocal
+response and by 21.79 pp [10.93, 32.65] for any response. The distance and
+penguin-count contrasts were negative at the examined levels, with intervals
+spanning zero.
+
+The estimated increase in the overall natural-versus-control difference
+from commuting to searching fell from 21.79 to 17.18 pp with linear
+distance and count terms, and to 1.74 pp when the occurrence
+stage used main effects alone. The magnitude of the context contrast
+therefore depended on the interaction specification.
+
+\subsection{Distribution of response combinations}
+\label{sec:q3-combos}
+
+The binary vector $Y$ defines eight mutually exclusive patterns. We fitted
+a multinomial logistic model to the seven nonzero patterns among the
+108 responsive playbacks. Its design $z_i$ contains sound type, context,
+their interaction, $(D_i-80)/50$, and $(N_i-8)/10$. The two stages combine as
+\begin{align}
+  \pi_k(z_i)&=
+    \frac{\exp(z_i^{\mathsf T}\gamma_k)}
+         {\sum_{\ell\ne000}\exp(z_i^{\mathsf T}\gamma_\ell)},\quad k\ne000,
+    \label{eq:q3-softmax}\\
+  P(Y_i=000\mid x_i,z_i)&=1-p_i,\qquad
+  P(Y_i=k\mid x_i,z_i)=p_i\pi_k(z_i),\quad k\ne000.
+    \label{eq:q3-joint}
+\end{align}
+Substituting these probabilities into the log likelihood gives
+\begin{equation}
+  \ell = \sum_i\bigl[(1-R_i)\log(1-p_i)+R_i\log p_i\bigr]
+         +\sum_{i:R_i=1}\log\pi_{Y_i}(z_i).
+  \label{eq:q3-factorization}
+\end{equation}
+The two sums depend on disjoint parameter sets, so the two stages can be
+fitted separately with quadratic penalties. The selected conditional model
+had a held-out log loss of 1.5139. Standardizing the eight probabilities
+using the same covariate profiles as in Section~\ref{sec:q3-overall}
+preserves their sum of one and the marginal identities in
+Equation~\eqref{eq:q3-margin}.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Observed pattern counts and standardized pattern probabilities.
+  Differences compare the equal-weight natural-call average with the control.
+  Brackets contain 95\% simultaneous intervals in percentage points.}
+  \label{tab:q3-combos}
+  \small
+  \setlength{\tabcolsep}{3.3pt}
+  \begin{tabular}{@{}lrrccccr@{}}
+    \toprule
+    & \multicolumn{2}{c}{Count} & \multicolumn{4}{c}{Probability (\%)} & \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-7}
+    Pattern & Natural & Control & Control & flat & mod & tv & Difference (pp) \\
+    \midrule
+    None       & 49 & 121 & 86.59 & 38.94 & 36.11 & 32.40 & $-50.78$ [$-61.79$, $-39.76$] \\
+    A only     &  1 &   0 & 0.41 & 1.04 & 1.32 & 1.44 & 0.86 [$-0.72$, 2.44] \\
+    V only     & 29 &   5 & 2.88 & 16.39 & 15.09 & 26.57 & 16.47 [6.93, 26.01] \\
+    V + A      &  5 &   0 & 0.63 & 2.50 & 4.99 & 3.60 & 3.07 [$-0.82$, 6.95] \\
+    H only     & 10 &  13 & 6.73 & 6.98 & 11.12 & 8.76 & 2.22 [$-5.89$, 10.32] \\
+    H + A      &  3 &   0 & 0.54 & 2.10 & 2.61 & 2.38 & 1.83 [$-1.12$, 4.77] \\
+    H + V      & 28 &   0 & 1.23 & 25.02 & 18.48 & 14.29 & 18.03 [8.91, 27.16] \\
+    H + V + A  & 14 &   0 & 0.99 & 7.02 & 10.29 & 10.57 & 8.30 [0.91, 15.69] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The raw eight-pattern distributions had a total variation distance
+$\tfrac12\sum_k|\widehat q_{k,\mathrm{natural}}-\widehat q_{k,\mathrm{control}}|
+=0.540$. A descriptive within-pair label permutation gave
+$p=10^{-5}$ with 99,999 permutations. In the adjusted analysis,
+vocal response alone, head raise with vocal response, and all three
+behaviors were more probable under natural calls
+(Table~\ref{tab:q3-combos}). The head-raise-plus-vocal-response contrast
+was 23.79 pp for flat, 17.25 pp for mod, and 13.06 pp for tv. The
+simultaneous intervals for all three contrasts were above zero.
+
+For the 49 distance-matched pairs, the raw total variation distance
+was 0.612. Halving or doubling the base shrinkage scale of the conditional
+model preserved the positive adjusted differences for the three patterns
+above. Across those two refits, the corresponding point estimates ranged
+from 15.71 to 16.16 pp, 15.23 to 19.74 pp, and 7.23 to 9.17 pp.
+
+\subsection{Response latency and intensity}
+\label{sec:q3-latency}
+
+\paragraph{Observation window and latency model.}
+For each behavior, latency was the time from playback onset to its first
+recorded occurrence within $W=60$\,s. The intensity measures
+\texttt{HeadsUpDuration}, \texttt{VocalNcalls}, and \texttt{ApproachDuration}
+describe the amount of behavior. We used the onset fields
+\texttt{HeadsUpLatency}, \texttt{VocalLatency}, and \texttt{ApproachLatency}
+to estimate timing. The earliest of the three valid onsets defined time to
+any response. We found 68 valid head raises, 81 vocal responses, and 23
+approaches across the 108 responsive playbacks. Nine recorded zero-second
+head raises were treated as interval observations on $[0,0.5]$\,s. A latency
+entry was excluded when the corresponding behavior flag was zero. Playbacks
+with no observed behavior within 60\,s contribute to the occurrence model
+as nonresponses. The data leave perception and events after 60\,s unresolved.
+
+Let $p_b(x)=P(T_b\le W\mid x)$ be the occurrence probability, obtained
+from Equation~\eqref{eq:q3-margin} for each behavior and
+Equation~\eqref{eq:q3-gate} for any response. For $0<t\le W$,
+define the lognormal CDF
+$F_b(t\mid x)=\Phi\bigl((\log t-\mu_b(x))/\sigma_b\bigr)$.
+Conditioning on an event occurring by $W$ gives
+\begin{equation}
+  G_b(t\mid x)=\frac{F_b(t\mid x)}{F_b(W\mid x)},\qquad
+  P(T_b\le t\mid x)=p_b(x)G_b(t\mid x).
+  \label{eq:q3-latency}
+\end{equation}
+The conditional likelihood contributions for an exact time $t$ and a
+zero-second observation are $f_b(t\mid x)/F_b(W\mid x)$ and
+$F_b(0.5\mid x)/F_b(W\mid x)$, respectively, where $f_b$ is the
+lognormal density. The no-event probability is $1-p_b(x)$.
+Track-wise validation selected intercept-only conditional time models for
+head raise and approach, and models with additive sound type, context,
+log-distance, and log-penguin-count terms for vocal response and any
+response. The approach time distribution was fitted to observed natural-call
+approaches.
+
+\paragraph{Representative predictions.}
+We fixed the penguin count at its sample median of eight and evaluated
+four sound types at 50, 100, and 150\,m. For each setting, let $x_c$ denote
+the covariate vector in context $c$. We used observed weights $w_c$ of
+$65/139$, $38/139$, and $36/139$ for commuting, searching, and after
+feeding. The representative occurrence probability $\bar p_b$ and
+conditional median latency $\bar m_b$ satisfy
+\begin{equation}
+  \bar p_b=\sum_c w_c p_b(x_c),\qquad
+  \sum_c w_c p_b(x_c)G_b(\bar m_b\mid x_c)=\frac12\bar p_b .
+  \label{eq:q3-scenario}
+\end{equation}
+The equation follows by averaging the joint cumulative probabilities
+before conditioning on occurrence. We solved it by bisection.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Model predictions for eight penguins. Each behavior cell shows
+  its probability of occurrence within 60\,s (\%) and its conditional
+  median latency (s), in that order. Observed counts pool all penguin
+  group sizes at the indicated sound type and distance.}
+  \label{tab:q3-latency}
+  \small
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Sound & Distance (m) & Head raise & Vocal response & Approach & Observed any \\
+    \midrule
+    Control & 50  & 9.53 / 1.63 & 5.10 / 3.40 & 2.51 / --- & 1/19 \\
+    Control & 100 & 5.89 / 1.63 & 4.05 / 3.66 & 1.61 / --- & 4/22 \\
+    Control & 150 & 4.11 / 1.63 & 3.72 / 3.82 & 1.16 / --- & 1/8 \\
+    \addlinespace
+    flat    & 50  & 46.57 / 1.63 & 53.67 / 3.17 & 14.47 / 8.12 & 3/4 \\
+    flat    & 100 & 36.07 / 1.63 & 47.38 / 3.41 & 10.87 / 8.12 & 9/14 \\
+    flat    & 150 & 28.59 / 1.63 & 43.79 / 3.56 & 8.35 / 8.12 & 2/3 \\
+    \addlinespace
+    mod     & 50  & 48.14 / 1.63 & 51.18 / 3.12 & 21.61 / 8.12 & 6/8 \\
+    mod     & 100 & 37.95 / 1.63 & 46.41 / 3.35 & 17.02 / 8.12 & \textbf{0/5} \\
+    mod     & 150 & 30.46 / 1.63 & 43.85 / 3.50 & 13.62 / 8.12 & 2/3 \\
+    \addlinespace
+    tv      & 50  & 41.87 / 1.63 & 57.35 / 3.27 & 20.87 / 8.12 & 6/9 \\
+    tv      & 100 & 31.83 / 1.63 & 53.26 / 3.51 & 15.77 / 8.12 & 7/11 \\
+    tv      & 150 & 24.29 / 1.63 & 51.03 / 3.67 & 11.95 / 8.12 & 2/2 \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip
+  {\footnotesize The dash denotes a missing control-approach latency
+  estimate. No control playback yielded an approach. No playback at
+  150\,m had exactly eight penguins.\par}
+\end{table}
+
+Figure~\ref{fig:q3-curves} shows that the clear separation between
+natural calls and the control was in the probability of an observable
+response. The vocal response curves were closer after conditioning on
+occurrence. The common 1.63\,s median for head raise and the 8.12\,s median
+for natural-call approach in Table~\ref{tab:q3-latency} follow from the
+intercept-only time models. At 150\,m rather than 50\,m, the conditional
+median time to any response increased by 0.35--0.39\,s across natural-call
+types. The pointwise track-bootstrap intervals for these differences
+were above zero. Figure~\ref{fig:q3-scenarios} gives pointwise 95\%
+intervals for each representative behavior prediction.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/q3_english/04_latency_curves.pdf}
+  \caption{Model-based cumulative response probabilities standardized to
+  the 278 observed covariate profiles. The upper row uses all playbacks,
+  and the lower row conditions on occurrence by 60\,s. The open
+  marker shows the predicted control approach probability at 60\,s.}
+  \label{fig:q3-curves}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{figures/q3_english/05_latency_scenarios.pdf}
+  \caption{Predicted behavior probabilities and conditional median
+  latencies for eight penguins. Each cell gives a point estimate and
+  a pointwise 95\% track-bootstrap interval. The dashed boxes mark
+  the observed zero-response condition for mod at 100\,m.}
+  \label{fig:q3-scenarios}
+\end{figure}
+
+\paragraph{The zero-response observation at 100\,m.}
+No response was observed in any of the five mod playbacks at 100\,m,
+including the single playback with exactly eight penguins. The observed
+latency is therefore missing for this setting. Across all observed
+covariate profiles the model shares the estimated effects of sound type,
+context, distance, and group size. For mod at 100\,m with eight penguins
+and the representative context weights, it predicted a 59.35\%
+probability of any response (95\% interval [44.62\%, 75.61\%]) and a
+conditional median of 2.18\,s (95\% interval [1.83, 2.58]\,s).
+The probability and timing estimates describe predictions at the
+standardized setting. In a local check, we omitted the recording track
+associated with each of the five observations and predicted using its actual
+covariates. These probabilities ranged from 43.36\% to 48.51\%, whereas the
+observed count was zero. This discrepancy indicates limited local fit
+in a subgroup with five playbacks, three of which shared a track.
+
+\paragraph{Response intensity and sensitivity.}
+Let $U_b$ denote the recorded intensity. We modeled the probability of a
+positive value using logistic regression. The law of total expectation
+combines this probability with the conditional mean to give
+\begin{equation}
+  E(U_b\mid x)=P(U_b>0\mid x)E(U_b\mid U_b>0,x).
+  \label{eq:q3-intensity}
+\end{equation}
+For positive head-raise duration, we fitted fractional logistic regression
+to the duration divided by 60. For positive approach duration, we pooled
+23 natural-call observations to estimate a mean of 38.13\,s. We fitted
+positive post-playback call counts with a zero-truncated negative binomial
+distribution. If $\lambda$ is the mean and $r$ the shape of the underlying
+negative binomial, the positive-count mean is
+$\lambda/[1-(r/(r+\lambda))^r]$. Both parts of the count model include
+$\log(1+B)$, where $B$ is the number of calls before playback.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Expected intensity per playback at 100\,m with eight penguins
+  and zero pre-playback calls, averaged over the observed context
+  distribution. The expectation includes zero intensities.}
+  \label{tab:q3-intensity}
+  \small
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Sound & Head-raise duration (s) & Post-playback calls & Approach duration (s) \\
+    \midrule
+    Control & 0.96 & 0.06 & --- \\
+    flat    & 6.42 & 1.45 & 2.36 \\
+    mod     & 8.71 & 2.12 & 5.99 \\
+    tv      & 6.26 & 1.75 & 5.14 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+At 100\,m, the predicted head-raise duration and post-playback call count
+were higher for each natural-call type than for the control
+(Table~\ref{tab:q3-intensity}). The positive counts favored the
+zero-truncated negative binomial over a zero-truncated Poisson in
+held-out log loss (2.2155 vs.\ 2.6006). Under the Poisson alternative,
+the estimated calls per mod playback at 100\,m changed from 2.12 to 2.26.
+Changing the zero-time interval upper limit from 0.50 to 0.25\,s shifted
+representative conditional medians by at most 0.15\,s for head raise and
+0.19\,s for any response. Among trials with an observed approach, the
+held-out model predicted 24.0\% of approaches by 5\,s, compared with
+34.8\% observed. This comparison highlights the uncertainty in early
+approach timing.
