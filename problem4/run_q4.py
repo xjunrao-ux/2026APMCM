@@ -2,12 +2,14 @@
 import os
 for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ[key] = "1"
+from hashlib import sha256
 from itertools import product
+import json
 from pathlib import Path
 import sys
 import numpy as np
 import pandas as pd
-from scipy.special import expit, softmax
+from scipy.special import expit
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -21,9 +23,10 @@ if not Q2.is_dir():
     Q2 = ROOT / "11.27 问题二"
 Q3 = ROOT / "problem3"
 sys.path.insert(0, str(Q3))
-from models import CALLS, COMBOS, CONTEXTS, design, combo_design, logistic, multinomial
+from models import CALLS, COMBOS, CONTEXTS
+from run_q3 import publish_results, staged_results
+from run_q3_team import OUT as Q3_RESULTS, behavior_design, team
 
-SEED, BOOT = 20261127, 499
 DIST = np.arange(5, 201)
 SIZES = [3, 8, 15]
 CONDITIONS = CONTEXTS + ["standardized", "equal_weight"]
@@ -133,12 +136,7 @@ def unified_scenarios(environment, curves, radius, control_draws, delta_draws):
         assert result[field].between(0,result.N).all()
     assert len(result)==len(CALLS[1:])*len(CONDITIONS)*len(SIZES)*3*25*3
     assert not result.duplicated(keys+["T","tau","loss","participation"]).any()
-    typical = result.query("N==8 and context=='standardized' and distance==100 and participation=='half_on_average'")
-    baseline = typical[typical.scenario == "baseline"].set_index("call")
-    np.testing.assert_array_equal(baseline.loc[CALLS[1:],"pooled_distance_radius_m"], [76,148,175])
-    np.testing.assert_array_equal(baseline.loc["tv",["joint_hull_start_m","joint_hull_limit_m"]], [44,110])
-    example = typical.query("call=='tv' and T==.5 and loss in [0,.2]").sort_values("loss")
-    np.testing.assert_allclose(example.expected_union, [2.58,1.74], atol=.005)
+    np.testing.assert_allclose(result.expected_union, result.N * result.rho_union * result.EI)
     save(result, "unified_scenarios")
 
 
@@ -157,9 +155,10 @@ def design_evidence(d):
     save(pd.concat([total.reset_index(), groups]), "design_evidence")
 
 
-def run():
+def calculate():
     OUT.mkdir(exist_ok=True)
-    d = pd.read_csv(next(DATA.glob("Data02*.csv")))
+    data02 = next(DATA.glob("Data02*.csv"))
+    d = pd.read_csv(data02)
     pair = d.groupby("expID")
     assert (pd.crosstab(d.expID, d.Type)[["call","control"]] == 1).all().all()
     assert pair.Context.nunique().max() == 1
@@ -169,28 +168,36 @@ def run():
     code = d[["HeadsUpYesNo","VocalYesNo","ApproachYesNo"]].values @ [4,2,1]
     pos = code > 0
     assert np.array_equal(pos,d.ResponseYesNo)
-    x,z = design(d),design(d,"full_interaction")
-    grid = pd.DataFrame(product(CALLS, CONTEXTS, SIZES, DIST),columns=KEYS)
-    gx,gz = combo_design(design(grid)), design(grid,"full_interaction")
+    spec_path = Q3_RESULTS / "behavior_spec.json"
+    if not spec_path.is_file():
+        raise FileNotFoundError("Run problem3/run_q3.py before running Q4.")
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    if spec["source"] != "teammate_consolidated" or spec["data02_sha256"] != sha256(data02.read_bytes()).hexdigest():
+        raise ValueError("Q3 model source or Data02 fingerprint does not match the workflow")
+    with np.load(Q3_RESULTS / "behavior_fits.npz") as archive:
+        fitted = (archive["gate"], archive["classes"])
+        boot_gate, boot_classes = archive["boot_gate"], archive["boot_classes"]
+    if len(boot_gate) != len(boot_classes) or len(boot_gate) != spec["bootstrap"]:
+        raise ValueError("Q3 coefficient draws do not match the model specification")
+    grid = pd.DataFrame(product(CALLS, CONTEXTS, SIZES, DIST), columns=KEYS)
+    features = behavior_design(grid, spec["selection"])
 
-    def predict(w):
-        p = expit(gz @ logistic(z,pos,w))
-        q = softmax(gx @ multinomial(x[pos],code[pos],w[pos],2.0),axis=1)
-        pi = np.column_stack([1-p,p[:,None]*q])
+    def predict(coefficients):
+        pi = team.mix_predict(features, coefficients)
         assert pi.min() >= 0 and np.allclose(pi.sum(1),1)
         raw = pi.reshape(len(CALLS),len(CONTEXTS),len(SIZES),len(DIST),8)
         avg = np.einsum("ckndj,k->cndj",raw,weights)
         return np.concatenate([raw,avg[:,None],raw.mean(axis=1,keepdims=True)],axis=1)
 
-    pi = predict(np.ones(len(d)))
+    pi = predict(fitted)
     full = pd.DataFrame(product(CALLS,CONDITIONS,SIZES,DIST),columns=KEYS)
     for j,combo in enumerate(COMBOS):
         full["p_"+combo] = pi[...,j].ravel()
-    check = pd.read_csv(Q3 / "results/q3_behavior_combo_predictions.csv",dtype={"combo":str})
+    check = pd.read_csv(Q3_RESULTS / "q3_behavior_combo_predictions.csv",dtype={"combo":str})
     ref = check.pivot(index=KEYS,columns="combo",values="p_all")
     aligned = full.set_index(KEYS).loc[ref.index,["p_"+s for s in ref.columns]]
     residual = np.max(np.abs(aligned.values-ref.values))
-    assert residual < 1e-5, residual
+    assert residual < 1e-8, residual
     union = np.array([("A" in c or "V" in c) for c in COMBOS])
     ei = pi[...,union].sum(-1)
     for event in ("V","A","VA","H"):
@@ -199,14 +206,11 @@ def run():
     full["EI"] = ei.ravel()
     save(full,"behavior")
     delta = ei[1:] - ei[0]
-    samples = np.empty((BOOT,*delta.shape))
-    control_samples = np.empty((BOOT,*ei[0].shape))
-    ids,inv = np.unique(d.expID,return_inverse=True)
-    rng = np.random.default_rng(SEED)
-    for b in range(BOOT):
-        w = np.bincount(rng.integers(len(ids),size=len(ids)),minlength=len(ids))[inv]
-        pred = predict(w)[...,union].sum(-1)
-        samples[b] = pred[1:]-pred[0]
+    samples = np.empty((len(boot_gate), *delta.shape))
+    control_samples = np.empty((len(boot_gate), *ei[0].shape))
+    for b, coefficients in enumerate(zip(boot_gate, boot_classes)):
+        pred = predict(coefficients)[..., union].sum(-1)
+        samples[b] = pred[1:] - pred[0]
         control_samples[b] = pred[0]
     lo,hi = np.quantile(samples,[.025,.975],axis=0)
     sd = samples.std(0,ddof=1)
@@ -283,21 +287,18 @@ def run():
             expected_vocal=counts.Npenguins*rho*counts.P_V,expected_approach=counts.Npenguins*rho*counts.P_A,
             expected_union=counts.Npenguins*rho*counts.EI))
     save(pd.concat(estimates),"participant_scenarios")
-    # Recover the target event in held-out trials using Q3's nested-CV folds and structures.
-    oof = pd.read_csv(Q3/"results/grouped_oof.csv")
-    oof = d[["expID","Type"]].merge(oof,on=["expID","Type"],validate="one_to_one")
-    assert oof.groupby("expID").fold.nunique().max()==1
-    cv = np.empty(len(d))
-    for _,block in oof.groupby("fold"):
-        test = oof.index.isin(block.index)
-        train = ~test
-        zfold = design(d,block.overall_structure.unique().item())
-        gate = logistic(zfold[train],pos[train],np.ones(train.sum()))
-        m = train & pos
-        cl = multinomial(x[m],code[m],np.ones(m.sum()),2.0)
-        cv[test] = expit(zfold[test]@gate)*softmax(combo_design(x[test])@cl,axis=1)[:,union[1:]].sum(1)
+    # Q3 owns the nested holdouts and supplies the predictions for the same event.
+    oof = pd.read_csv(Q3_RESULTS / "grouped_oof.csv")
+    oof = d[["expID", "Type"]].merge(oof, on=["expID", "Type"], validate="one_to_one")
+    natural_tracks = natural.set_index("expID")
+    expected = d.expID.map(natural_tracks.CallType + "/" + natural_tracks.PlaybackTrack)
+    assert len(oof) == len(d) and np.array_equal(expected, oof.held_out_track)
+    assert oof.groupby("expID").fold.nunique().eq(1).all()
+    assert oof.groupby("held_out_track").fold.nunique().eq(1).all()
+    cv = oof.predicted_EI.to_numpy()
+    assert np.isfinite(cv).all() and np.all((cv >= 0) & (cv <= 1))
     observed = union[code]
-    save(d[["expID","Type","CallType","Context"]].assign(fold=oof.fold,observed_EI=observed.astype(int),
+    save(d[["expID","Type","CallType","Context"]].assign(fold=oof.fold,held_out_track=oof.held_out_track,observed_EI=observed.astype(int),
         predicted_EI=cv,squared_error=(cv-observed)**2),"held_out_EI")
     calibration = pd.DataFrame(dict(predicted=cv,observed=observed))
     save(calibration.groupby(pd.qcut(cv,5,labels=False)).agg(n=("observed","size"),
@@ -315,10 +316,29 @@ def run():
     axes[-1].legend(frameon=False)
     fig.suptitle("8 penguins · Data02 context frequencies · 95% simultaneous band per curve")
     fig.savefig(OUT/"joint_curves.png",dpi=190)
+    plt.close(fig)
+    summary = {"source": spec["source"], "data02_sha256": spec["data02_sha256"],
+               "shared_resamples": len(boot_gate), "held_out_tracks": int(oof.held_out_track.nunique()),
+               "EI_brier": float(np.mean((cv-observed)**2)), "max_Q3_probability_error": float(residual)}
+    (OUT / "q3_model_source.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    from answer_q4 import write_report
+    write_report(OUT, summary)
     print("Q3 maximum probability discrepancy:",residual)
     print(radius.query("context=='standardized' and N==8 and loss==0 and F_shift_SE==0").to_string(index=False))
     print(grp.query("Distance==100").to_string(index=False))
     print("pair mismatches:",(pair[['Distance','Npenguins','Context']].nunique()>1).sum().to_dict())
 
-if __name__=="__main__":
+def run():
+    global OUT
+    destination = OUT
+    with staged_results(destination, ".q4-run-") as work:
+        OUT = work
+        try:
+            calculate()
+            publish_results(work, destination)
+        finally:
+            OUT = destination
+
+
+if __name__ == "__main__":
     run()

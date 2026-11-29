@@ -1,0 +1,8 @@
+{
+  "source": "teammate_consolidated",
+  "data02_sha256": "1480671419ace67d8e94d819c758f2954550a7a40cba92ad43fd9ffa392a61a5",
+  "shared_resamples": 3000,
+  "held_out_tracks": 28,
+  "EI_brier": 0.1311872083928506,
+  "max_Q3_probability_error": 4.9843323912668325e-11
+}

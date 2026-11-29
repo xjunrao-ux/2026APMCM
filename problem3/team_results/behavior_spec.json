@@ -1,0 +1,21 @@
+{
+  "source": "teammate_consolidated",
+  "data02_sha256": "1480671419ace67d8e94d819c758f2954550a7a40cba92ad43fd9ffa392a61a5",
+  "selection": [
+    {
+      "structure": "log_full_context",
+      "scale": 1.4,
+      "gate_nll": 0.4834598818704309,
+      "mix_nll_given_event": 1.5923166871433716,
+      "gate_brier": 0.15446323131300735
+    },
+    {
+      "structure": "linear_full_context",
+      "scale": 0.5,
+      "gate_nll": 0.4920468338395078,
+      "mix_nll_given_event": 1.5138537348514363,
+      "gate_brier": 0.1591373978774405
+    }
+  ],
+  "bootstrap": 3000
+}

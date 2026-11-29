@@ -3,6 +3,7 @@ import os
 for var in ["OPENBLAS_NUM_THREADS","MKL_NUM_THREADS","OMP_NUM_THREADS"]:
     os.environ[var] = "1"
 import argparse
+from contextlib import contextmanager
 import shutil
 from uuid import uuid4
 from itertools import product
@@ -315,6 +316,19 @@ def run_analysis(n_boot, rscript, stan_profile, q2_results):
     print("All prediction identities and grouped-fold checks passed.",flush=True)
 
 
+@contextmanager
+def staged_results(destination, prefix):
+    """Create a staging folder with the same inherited access as the results."""
+    destination.mkdir(exist_ok=True)
+    parent = destination.resolve()
+    work = parent / (prefix + uuid4().hex)
+    work.mkdir()
+    try:
+        yield work
+    finally:
+        shutil.rmtree(work)
+
+
 def publish_results(work,destination):
     files=list(work.iterdir())
     previous=work/"previous"
@@ -343,28 +357,30 @@ def main(n_boot, rscript=None, stan_profile="published", q2_results=None):
     from verify_exports import main as verify
     global OUT
     destination=OUT
-    destination.mkdir(exist_ok=True)
-    work=destination / (".q3-run-"+uuid4().hex)
-    # A normal child directory inherits the results folder's Windows ACL.
-    work.mkdir()
-    OUT=work
-    try:
-        run_analysis(n_boot,rscript,stan_profile,q2_results)
-        verify(q2_results,OUT)
-        publish_results(work,destination)
-    finally:
-        OUT=destination
-        shutil.rmtree(work)
+    with staged_results(destination, ".q3-run-") as work:
+        OUT = work
+        try:
+            run_analysis(n_boot, rscript, stan_profile, q2_results)
+            verify(q2_results, work)
+            publish_results(work, destination)
+        finally:
+            OUT = destination
 
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
-    parser.add_argument("--bootstrap",type=int,default=499)
+    parser.add_argument("--bootstrap", type=int)
+    parser.add_argument("--reference", action="store_true", help="Reproduce the workspace reference model")
     parser.add_argument("--rscript",help="Rscript executable, also configurable with RSCRIPT")
     parser.add_argument("--stan-profile",choices=["short","published"],default="published",
                         help="4 chains: 2000/1000 or the published 20000/5000 iterations/warmup")
     parser.add_argument("--q2-results",type=Path,help="Directory with the Code2 GAM and Supplementary 4 check CSVs")
     options=parser.parse_args()
-    if options.bootstrap<2:
+    repeats = options.bootstrap if options.bootstrap is not None else (499 if options.reference else 3000)
+    if repeats < 2:
         parser.error("At least two resamples required")
-    main(options.bootstrap,options.rscript,options.stan_profile,options.q2_results)
+    if options.reference:
+        main(repeats, options.rscript, options.stan_profile, options.q2_results)
+    else:
+        from run_q3_team import main as run_team
+        run_team(repeats, options.rscript, options.stan_profile, options.q2_results)
