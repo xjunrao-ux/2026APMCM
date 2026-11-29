@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from figure_data import ANALYSIS
+from figure_data import ANALYSIS, LATENCY, PROBABILITY, LATENCY_INK as INK, LATENCY_MUTED as MUTED
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
@@ -12,7 +12,6 @@ from matplotlib.patches import Rectangle
 
 from _utils.palette_maps import contrast_text
 from _utils.plot_utils import save_fig, setup_style
-from plot_latency_scenario_matrix import INK, MUTED, PROBABILITY, LATENCY
 
 
 SOUNDS = ("control","flat","mod","tv")

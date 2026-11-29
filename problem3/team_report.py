@@ -95,7 +95,7 @@ def write_report(output, result):
         for endpoint in BEHAVIORS:
             row = by.loc[endpoint]
             timing = "—" if pd.isna(row.median_main_s) else f"{row.median_main_s:.2f}"
-            cells.append(f"{100*row.p_event_60:.2f}%／{timing}")
+            cells.append(f"{100*row.p_event_60:.2f}% / {timing}")
         any_row = by.loc["Any"]
         exact = f"{int(any_row.events_exact)}/{int(any_row.n_exact)}" if any_row.n_exact else "No match"
         at_distance = (f"{int(any_row.events_at_distance_any_size)}/{int(any_row.n_at_distance_any_size)}"
@@ -121,7 +121,7 @@ def write_report(output, result):
         "## Validation and benchmarks",
         f"Leave-one-natural-track-out validation used {oof.fold.nunique()} folds and generated one out-of-fold prediction for each of {len(oof)} playbacks. "
         "The inner folds used only training tracks to select the model structure and shrinkage. The outer-fold Brier score for any response was "
-        f"{((oof.observed_response-oof.overall_probability)**2).mean():.4f}。"
+        f"{((oof.observed_response-oof.overall_probability)**2).mean():.4f}. "
         f"The selected models had validation losses of {selected[0]['gate_nll']:.4f} for occurrence and "
         f"{selected[1]['mix_nll_given_event']:.4f} for the conditional combination. Intervals use {result['repeats']:,} whole-track resamples.",
         "We checked monotonicity and agreement at 60 seconds for each context, the standardized curves, and all resamples. "

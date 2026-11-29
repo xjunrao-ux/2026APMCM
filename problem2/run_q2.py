@@ -13,7 +13,7 @@ import pandas as pd
 from scipy.optimize import isotonic_regression
 from scipy.stats import t
 
-from verify_q2_analysis import CALLS, DATA, DISTANCE, fit, load_correlations, predict
+from verify_q2_model import CALLS, DATA, DISTANCE, fit, load_correlations, predict
 from q2_figures import draw_figures
 
 
@@ -266,7 +266,7 @@ def main():
     save(pd.DataFrame(table),"channel_curves")
     save(pd.DataFrame([dict(call=c,d=d,observed=fidelity(means)[i,k],fitted=fidelity(fits)[i,k])
                        for i,c in enumerate(CALLS) for k,d in enumerate(DISTANCE)]),"fidelity_knots")
-    ranges,sweeps = threshold_analysis(means, fits)
+    ranges, _ = threshold_analysis(means, fits)
     # Relative arguments keep non-ASCII parent directory names out of Windows Rscript argv.
     r_files = [HERE/"gam_reference.R", OUT/"propagation_long.csv", OUT/"gam_predictions.csv",
                OUT/"audit_63.csv", OUT/"supplementary4_check.csv"]
@@ -278,7 +278,7 @@ def main():
     reference = pd.read_csv(OUT/"supplementary4_check.csv")
     compare_models(means, gam)
     playback(fits)
-    draw_figures(OUT, DISTANCE, means, fits, sweeps, reference=reference, gam=gam)
+    draw_figures(OUT, DISTANCE, means, reference=reference, gam=gam)
     print(ranges.to_string(index=False))
 
 

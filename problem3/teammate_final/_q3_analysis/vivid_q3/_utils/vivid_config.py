@@ -27,22 +27,22 @@ def palette_id(value):
     if value == 'custom' or value in data['palettes']:
         return value
     for key, item in data['palettes'].items():
-        if value == item['name'] or value == '橄榄行踪' and key == 'olive-apricot':
+        if value == item['name']:
             return key
     raise ValueError(f'Unknown palette: {value}')
 
 
 def normalize_language(value=None):
-    """Only the supported display languages are accepted; Chinese is default."""
+    """Validate the display language, defaulting to English."""
     if value is None:
-        return 'zh'
+        return 'en'
     if value not in ('zh', 'en'):
         raise ValueError('Vivid language must be zh or en')
     return value
 
 
 def _validate_display_language(config):
-    config['language'] = normalize_language(config.get('language', 'zh'))
+    config['language'] = normalize_language(config.get('language', 'en'))
     labels = config.get('english_labels', {})
     if not isinstance(labels, dict) or any(
         not isinstance(key, str) or not isinstance(value, str)
@@ -57,7 +57,7 @@ def load_config(workspace=None):
     if not isinstance(config, dict):
         raise ValueError('Vivid config must be a JSON object')
     config = {'schema': 1, 'palette': registry()['default'], 'style': 'clean_open',
-              'language': 'zh', 'output_format': 'pdf', **config}
+              'language': 'en', 'output_format': 'pdf', **config}
     config['palette'] = palette_id(config['palette'])
     _validate_display_language(config)
     if config['palette'] == 'custom':

@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from figure_data import ANALYSIS
+from figure_data import ANALYSIS, LATENCY_INK as INK, LATENCY_MUTED as MUTED
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import PercentFormatter
@@ -13,7 +13,6 @@ from _fit_q3_work import CALLS, CTX, D, N, W, design
 from q3_latency_model import conditional_cdf, time_parameters
 from q3_merged import features, marginals, mix_predict
 from _utils.plot_utils import save_fig, setup_style
-from plot_latency_scenario_matrix import INK, MUTED
 
 BEHAVIORS = ("Heads-up", "Vocalization", "Approach")
 

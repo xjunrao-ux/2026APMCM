@@ -267,8 +267,6 @@ def main(repeats, rscript=None, stan_profile="published", q2_results=None):
         ).min(axis=1)
         predictions = Predictions()
         result = team.calculate(repeats, TEAM / "references/code1_reference.zip", capture=predictions.capture)
-        # Keep the archived independent-time result available for comparisons.
-        write_json(work, "q3_team_reference_with_original_time", result)
         grid = pd.DataFrame([(team.CALLS[c], distance, context, result["group_size"])
                              for c, distance in team.CONDITIONS for context in team.CONTEXTS], columns=KEYS)
         predictions.behavior(work, grid, result, sha256(DATA.read_bytes()).hexdigest())
@@ -282,13 +280,19 @@ def main(repeats, rscript=None, stan_profile="published", q2_results=None):
         publish_results(work, OUT)
 
 
-if __name__ == "__main__":
+def cli():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bootstrap", type=int, default=3000)
-    parser.add_argument("--rscript")
-    parser.add_argument("--stan-profile", choices=("short", "published"), default="published")
-    parser.add_argument("--q2-results", type=Path)
+    parser.add_argument("--rscript", help="Rscript executable, also configurable with RSCRIPT")
+    parser.add_argument("--stan-profile", choices=("short", "published"), default="published",
+                        help="4 chains: 2000/1000 or the published 20000/5000 iterations/warmup")
+    parser.add_argument("--q2-results", type=Path,
+                        help="Directory containing the Code2 GAM and Supplementary 4 check CSVs")
     args = parser.parse_args()
     if args.bootstrap < 2:
         parser.error("At least two resamples are required")
     main(args.bootstrap, args.rscript, args.stan_profile, args.q2_results)
+
+
+if __name__ == "__main__":
+    cli()

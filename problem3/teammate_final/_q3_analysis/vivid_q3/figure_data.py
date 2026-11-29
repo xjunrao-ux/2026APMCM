@@ -13,6 +13,11 @@ from plot_q3_summary import COMBINATION_LABELS, COMBINATION_ORDER, read_results
 
 OUT = ANALYSIS.parent / "figures" / "q3_revised"
 
+LATENCY_INK = "#172820"
+LATENCY_MUTED = "#52625A"
+PROBABILITY = ("#F3F7F4", "#AFCABA", "#6B927E")
+LATENCY = ("#FAF7F1", "#E8CFB9", "#BD7D5B")
+
 
 def inputs():
     mpl.rcParams.update({
