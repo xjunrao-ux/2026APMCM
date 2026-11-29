@@ -17,7 +17,7 @@ from run_q3 import DATA, publish_results, staged_results, support
 from supplements import acoustic_comparison, analysis_data, model_comparisons, run_code1
 
 HERE = Path(__file__).resolve().parent
-TEAM = HERE / "队友定稿"
+TEAM = HERE / "teammate_final"
 OUT = HERE / "team_results"
 sys.path.insert(0, str(TEAM / "_q3_analysis"))
 
@@ -173,8 +173,8 @@ class Predictions:
         statuses = [row["response"][h]["status"] for row in result["scenarios"] for h in ENDPOINTS]
         reps["support_status"] = statuses
         reps["observed_status"] = reps.support_status.map({
-            "exact_observed": "恰好8只观察到响应", "no_response_exact": "恰好8只实测无响应",
-            "no_response_at_distance": "同距离实测无响应", "prediction_only": "无恰好8只回放",
+            "exact_observed": "Response observed with exactly 8 penguins", "no_response_exact": "No response with exactly 8 penguins",
+            "no_response_at_distance": "No response at this distance", "prediction_only": "No playback with exactly 8 penguins",
         })
         reps.loc[reps.events_in_call_context_all_distances.eq(0), median_cols] = np.nan
         reps["median_main_s"] = reps.median_if_event_s.mask(reps.support_status.str.startswith("no_response"))
@@ -254,7 +254,7 @@ def export_holdouts(output, d):
 
 def main(repeats, rscript=None, stan_profile="published", q2_results=None):
     for f in (DATA, DATA.with_name("Code1_AfricanPenguins_playbacks_analyses.R")):
-        if f.read_bytes() != (TEAM / "题目与要求/date" / f.name).read_bytes():
+        if f.read_bytes() != (TEAM / "problem_materials/date" / f.name).read_bytes():
             raise ValueError(f"Team and workspace copies differ: {f.name}")
     with staged_results(OUT, ".q3-team-") as work:
         run_code1(DATA, work, "prepare", rscript, stan_profile)
@@ -266,7 +266,7 @@ def main(repeats, rscript=None, stan_profile="published", q2_results=None):
             [d[h + "Latency"].where(d[h + "YesNo"].eq(1)) for h in team.BEHAVIORS], axis=1
         ).min(axis=1)
         predictions = Predictions()
-        result = team.calculate(repeats, TEAM / "参考资料/第三题代码.zip", capture=predictions.capture)
+        result = team.calculate(repeats, TEAM / "references/code1_reference.zip", capture=predictions.capture)
         # Keep the archived independent-time result available for comparisons.
         write_json(work, "q3_team_reference_with_original_time", result)
         grid = pd.DataFrame([(team.CALLS[c], distance, context, result["group_size"])

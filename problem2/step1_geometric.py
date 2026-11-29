@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-计划第1步：几何平均保真度对照（唯一变量 = 三通道合成方式）。
-方法完全复刻团队主模型：每通道做单调不升保序拟合 -> 合成 -> 对数距离插值 -> 首次穿阈。
-先用自己的 PAVA 保序实现核对团队的 scipy isotonic 拟合值，再算几何平均。
+Compare arithmetic and geometric combinations of the three fidelity channels.
+Match the team workflow: decreasing isotonic fits, aggregation, log-distance interpolation, and first threshold crossing.
+Verify the PAVA implementation against the team’s SciPy fits before comparing the aggregations.
 """
 import numpy as np
 import pandas as pd
-
-# 我的通道观测均值（已与团队逐位核对一致）
-MINE = r"G:\亚太数模\2026APMCM\problem2\results\fidelity_by_distance.csv"
-# 团队的拟合结果（用于校验）
-THEIR_CH = r"C:\Users\34232\Documents\GitHub\2026APMCM\problem2\results\channel_curves.csv"
-THEIR_FK = r"C:\Users\34232\Documents\GitHub\2026APMCM\problem2\results\fidelity_knots.csv"
+from pathlib import Path
+# Channel means, verified against the team data.
+MINE = Path(__file__).resolve().parent / "results" / "fidelity_by_distance.csv"
+# Team fits used as the reference.
+THEIR_CH = MINE.with_name("channel_curves.csv")
+THEIR_FK = MINE.with_name("fidelity_knots.csv")
 
 DIST = np.array([4, 8, 16, 32, 64, 128, 256], dtype=float)
 CALLS = ["flat", "mod", "tv"]
@@ -20,25 +20,25 @@ METRICS = ["r_spectrogram", "r_amp_spectrum", "r_envelope"]
 
 
 def pava_noninc(y):
-    """池相邻违例者(PAVA)，单调不升保序回归。等价 scipy.isotonic_regression(..., increasing=False)。"""
+    """Fit decreasing isotonic regression using the pool-adjacent-violators algorithm."""
     y = np.asarray(y, dtype=float)
     means = list(y)
     sizes = [1] * len(y)
     i = 0
     while i < len(means) - 1:
-        if means[i] < means[i + 1]:          # 违例：应不升却上升
+        if means[i] < means[i + 1]:          # Adjacent means violate decreasing order.
             n = sizes[i] + sizes[i + 1]
             m = (means[i] * sizes[i] + means[i + 1] * sizes[i + 1]) / n
             means[i], sizes[i] = m, n
             del means[i + 1]; del sizes[i + 1]
-            i = max(0, i - 1)                 # 回退检查前一合并块
+            i = max(0, i - 1)                 # Recheck the preceding block after merging.
         else:
             i += 1
     return np.repeat(means, sizes)
 
 
 def crossing(x, y, th):
-    """首次跌破阈值的距离，对数距离几何插值（复刻团队 crossing()）。"""
+    """Interpolate the first threshold crossing on a log-distance scale."""
     below = np.flatnonzero(y < th)
     if not len(below):
         return np.inf                       # right censored
@@ -50,7 +50,7 @@ def crossing(x, y, th):
     return left * (right / left) ** f
 
 
-# ---- 1) 取我的通道观测均值，做保序拟合 ----
+# Fit each channel to the observed means.
 mine = pd.read_csv(MINE)
 obs = np.zeros((3, 3, 7))
 for ci, c in enumerate(CALLS):
@@ -59,40 +59,40 @@ for ci, c in enumerate(CALLS):
         obs[ci, mi] = sub[m].values
 fits = np.array([[pava_noninc(obs[ci, mi]) for mi in range(3)] for ci in range(3)])
 
-# ---- 2) 校验：我的 PAVA vs 团队 scipy isotonic ----
+# Compare the PAVA fits with the team’s SciPy fits.
 their = pd.read_csv(THEIR_CH)
 maxdiff = 0.0
 for ci, c in enumerate(CALLS):
     for mi, m in enumerate(["spectrogram", "spectrum", "envelope"]):
         tv = their[(their.call == c) & (their.metric == m)].sort_values("d").fitted.values
         maxdiff = max(maxdiff, float(np.max(np.abs(fits[ci, mi] - tv))))
-print(f"PAVA 保序拟合 vs 团队 scipy isotonic 最大绝对差 = {maxdiff:.2e}  (应≈0)")
+print(f"Maximum absolute PAVA vs SciPy difference = {maxdiff:.2e} (expected near zero)")
 
-# ---- 3) 合成：算术(复刻) 与 几何 ----
-ari = fits.mean(axis=1)                       # (3,7) 等权算术
-geo = np.exp(np.mean(np.log(fits), axis=1))   # (3,7) 等权几何
+# Aggregate the channels using arithmetic and geometric means.
+ari = fits.mean(axis=1)                       # Equal-weight arithmetic mean.
+geo = np.exp(np.mean(np.log(fits), axis=1))   # Equal-weight geometric mean.
 
-# 校验算术合成与团队 fidelity_knots 一致
+# Compare the arithmetic mean against the team’s fidelity knots.
 their_fk = pd.read_csv(THEIR_FK)
 maxdiff_ari = 0.0
 for ci, c in enumerate(CALLS):
     tv = their_fk[their_fk.call == c].sort_values("d").fitted.values
     maxdiff_ari = max(maxdiff_ari, float(np.max(np.abs(ari[ci] - tv))))
-print(f"算术合成 vs 团队 fidelity_knots 最大绝对差 = {maxdiff_ari:.2e}  (应≈0)")
+print(f"Maximum difference from the team’s arithmetic fidelity knots = {maxdiff_ari:.2e} (expected near zero)")
 
-# ---- 4) 输出两种合成的保真度曲线 + 穿阈距离 ----
+# Report both fidelity curves and their threshold crossings.
 print("\n" + "=" * 88)
-print("等权算术 vs 等权几何：7 个距离上的保真度（保序拟合后合成）")
+print("Equal-weight arithmetic and geometric fidelity at the seven distances")
 print("=" * 88)
 for ci, c in enumerate(CALLS):
     print(f"\n【{c}】")
     for i, d in enumerate(DIST):
-        print(f"  {d:>4} m   算术 {ari[ci, i]:.4f}   几何 {geo[ci, i]:.4f}")
+        print(f"  {d:>4} m   Arithmetic {ari[ci, i]:.4f}   Geometric {geo[ci, i]:.4f}")
 
 print("\n" + "=" * 88)
-print("有效通信距离 D(T)：算术 vs 几何（复刻团队保序+对数插值+首次穿阈）")
+print("Effective communication distances from isotonic fits and log-distance interpolation")
 print("=" * 88)
-hdr = f"{'call':<6}" + "".join(f"{T:>20}" for T in ["D(0.5)算术", "D(0.5)几何", "D(0.6)算术", "D(0.6)几何", "D(0.7)算术", "D(0.7)几何"])
+hdr = f"{'Call':<6}" + "".join(f"{f'D({t}) {method}':>20}" for t in LEVELS for method in ["arithmetic", "geometric"])
 print(hdr)
 for ci, c in enumerate(CALLS):
     row = f"{c:<6}"
@@ -100,13 +100,13 @@ for ci, c in enumerate(CALLS):
         row += f"{crossing(DIST, ari[ci], T):>18.2f}{crossing(DIST, geo[ci], T):>18.2f}"
     print(row)
 
-# ---- 5) 原始观测水平（不做保序）的 256m 排序 ----
+# Rank calls using the raw means at 256 m.
 print("\n" + "=" * 88)
-print("256 m 原始观测均值下的排序（不拟合，直接看三通道合成）")
+print("Ranking based on the three observed channel means at 256 m")
 print("=" * 88)
 obs_ari = obs.mean(axis=1)[:, -1]
 obs_geo = np.exp(np.mean(np.log(obs), axis=1))[:, -1]
 for ci, c in enumerate(CALLS):
-    print(f"  {c:<5} 算术 {obs_ari[ci]:.4f}   几何 {obs_geo[ci]:.4f}")
-print(f"  算术排序: {[CALLS[i] for i in np.argsort(-obs_ari)]}")
-print(f"  几何排序: {[CALLS[i] for i in np.argsort(-obs_geo)]}")
+    print(f"  {c:<5} Arithmetic {obs_ari[ci]:.4f}   Geometric {obs_geo[ci]:.4f}")
+print(f"  Arithmetic ranking: {[CALLS[i] for i in np.argsort(-obs_ari)]}")
+print(f"  Geometric ranking: {[CALLS[i] for i in np.argsort(-obs_geo)]}")

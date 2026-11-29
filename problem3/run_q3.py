@@ -19,7 +19,7 @@ from validation import comparisons, cross_validate, folds, overall_checks, paire
 from supplements import acoustic_comparison, analysis_data, model_comparisons, run_code1
 
 HERE = Path(__file__).resolve().parent
-DATA = HERE.parent / "题目与要求/date/Data02_AfricanPenguins_playbacks_data.csv"
+DATA = next(HERE.parent.glob("*/date/Data02_AfricanPenguins_playbacks_data.csv"))
 OUT = HERE / "results"
 SEED = 20261127
 TARGETS = ["HeadsUpDuration","VocalNcalls","ApproachDuration"]
@@ -68,7 +68,7 @@ def audit(d):
                 issues.append(raw.loc[mask].assign(csv_line=raw.index[mask]+2,field=field,
                               flag_used_for_time=d.loc[mask,h+"YesNo"],
                               analysis_time_s=np.where(flag[mask],d.loc[mask,h+"Latency"],60),
-                              decision="原值保留；潜伏期按YesNo；强度按实测值"))
+                              decision="Retain raw values. Use YesNo for latency and recorded values for intensity."))
     empty_issues=raw.iloc[:0].reindex(columns=[*raw,"csv_line","field","flag_used_for_time",
                                                "analysis_time_s","decision"])
     save(pd.concat([empty_issues,*issues],ignore_index=True),"audit_discrepancies")
@@ -86,17 +86,17 @@ def audit(d):
     mismatch=(d.ResponseYesNo.ne(d.code>0)).sum()
     if mismatch or (HERE/"results/overall_flag_discrepancies.csv").exists():
         save(raw.loc[d.ResponseYesNo.ne(d.code>0)],"overall_flag_discrepancies")
-    text=f"""# Data02 数据审计
+    text=f"""# Data02 audit
 
-原始表 {len(d)} 行、{len(raw.columns)} 列；{len(pairs)} 个实验均为一次自然声和一次控制声。组内有 {pairs.Distance.nunique().gt(1).sum()} 对距离改变，{pairs.Npenguins.nunique().gt(1).sum()} 对企鹅数改变。距离范围 {d.Distance.min()}–{d.Distance.max()} m，中位数 {d.Distance.median():g} m；群体范围 {d.Npenguins.min()}–{d.Npenguins.max()} 只，中位数 {d.Npenguins.median():g} 只。全部 {d.PlaybackTrack.nunique()} 个音轨标识均有记录，跨类型重名 {tracks.groupby('PlaybackTrack').size().gt(1).sum()} 个；控制声仅一条，跨音轨推广受限。
+The source table has {len(d)} rows and {len(raw.columns)} columns. Each of the {len(pairs)} experiments paired a natural-call playback with a control. Distance varied within {pairs.Distance.nunique().gt(1).sum()} pairs and group size within {pairs.Npenguins.nunique().gt(1).sum()} pairs. Distances span {d.Distance.min()}–{d.Distance.max()} m (median {d.Distance.median():g} m). Group sizes span {d.Npenguins.min()}–{d.Npenguins.max()} (median {d.Npenguins.median():g}). All {d.PlaybackTrack.nunique()} track identifiers appear, with {tracks.groupby('PlaybackTrack').size().gt(1).sum()} labels shared across types. A single control track limits generalization across controls.
 
-补充一给出了 {len(pairs)} 个被试群体的规模分布。为让每个实验只计一次，分别在自然声和控制声记录中取中位数，结果为 {size_by_arm['call']:g} 只和 {size_by_arm['control']:g} 只。主模型使用各次回放的实测值，代表条件使用全表中位数 {d.Npenguins.median():g} 只。[群体规模分布图](../../题目与要求/date/Supplementary1_Distribution_of_African_penguin_group_sizes.pdf)
+Supplementary 1 shows group sizes across {len(pairs)} experiments. Counting each experiment once in each arm gives medians of {size_by_arm['call']:g} penguins for natural calls and {size_by_arm['control']:g} for controls. Fitting uses each playback's observed group size. Representative predictions use the pooled median of {d.Npenguins.median():g}. [Group size distribution](../../{(DATA.parent / 'Supplementary1_Distribution_of_African_penguin_group_sizes.pdf').relative_to(DATA.parent.parent.parent).as_posix()})
 
-总体标记与任一目标行为不一致共 {mismatch} 行。八类频数见 combo_counts.csv，完整原始冲突记录见 audit_discrepancies.csv（同一行可能涉及两个字段）。抬头有 {((d.HeadsUpLatency==0)&(d.HeadsUpYesNo==1)).sum()} 条即时事件。接近标记为零却有潜伏期的记录有 {((d.ApproachYesNo==0)&d.ApproachLatency.notna()).sum()} 条，其潜伏期主分析记为 60 秒右删失。鸣叫标记为零却有时间的记录有 {((d.VocalYesNo==0)&d.VocalLatency.notna()).sum()} 条。替代编码结果见 sensitivity.csv。
+The overall response flag and the union of target behaviors disagree in {mismatch} rows. See combo_counts.csv for the eight combination counts and audit_discrepancies.csv for raw conflicts, which may involve multiple fields per row. There are {((d.HeadsUpLatency==0)&(d.HeadsUpYesNo==1)).sum()} immediate heads-up events. There are {((d.ApproachYesNo==0)&d.ApproachLatency.notna()).sum()} approach latencies recorded with a zero event flag. The main latency analysis right-censors them at 60 seconds. There are {((d.VocalYesNo==0)&d.VocalLatency.notna()).sum()} analogous vocalizations. Alternative encodings are in sensitivity.csv.
 
-逐行检查发现，VocalRelNCalls 在 {base_match}/{len(d)} 行等于 max(播放后次数−播放前次数, 0)，VocalYesNo 与 VocalRelNCalls>0 一致 {d.VocalYesNo.eq(d.VocalRelNCalls.gt(0)).sum()} 行。因此原始鸣叫次数为正与鸣叫响应标记可能不同。强度使用实际播放后次数，并控制播放前次数。VR1–VR19 是同一次播放的连续回应叫声标签，其缺失见 field_audit.csv。原始 NA、空字符串和字符 0 各自计数，原文件未改写。
+VocalRelNCalls equals max(post-playback count minus pre-playback count, 0) in {base_match}/{len(d)} rows. VocalYesNo equals the indicator for VocalRelNCalls > 0 in {d.VocalYesNo.eq(d.VocalRelNCalls.gt(0)).sum()} rows. Positive raw counts and response flags can therefore differ. Intensity uses the recorded post-playback count, adjusting for the pre-playback count. VR1–VR19 label consecutive calls within a playback. See field_audit.csv for separate counts of NA, empty strings, and literal zeros.
 
-各条件的观测量、距离覆盖见 design_audit.csv；音轨重复次数见 track_audit.csv。60 秒窗由原研究方法及表 1 确认。[实验协议]({PROTOCOL})
+See design_audit.csv for counts and distance coverage and track_audit.csv for track reuse. The original methods and Table 1 specify a 60-second window. [Experimental protocol]({PROTOCOL})
 """
     write("q3_data_audit",text)
 
@@ -193,7 +193,7 @@ def support(d,meta):
         exact=cells[cells.Distance.eq(row.Distance)&cells.Npenguins.eq(row.Npenguins)]
         at_d=cells[cells.Distance.eq(row.Distance)]
         h=row.behavior
-        status="无该条件观测" if exact.empty else ("无响应" if exact[h+"YesNo"].sum()==0 else "观察到响应")
+        status="No matching playback" if exact.empty else ("No response observed" if exact[h+"YesNo"].sum()==0 else "Response observed")
         observed=exact.loc[exact[h+"YesNo"]==1,h+"Latency"]
         ranges=cells.groupby("Context").Distance.agg(["min","max"])
         outside=((ranges["min"]>row.Distance)|(ranges["max"]<row.Distance)).any()

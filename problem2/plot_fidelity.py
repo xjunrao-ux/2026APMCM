@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
-"""用 Pillow 画保真度衰减曲线（无 matplotlib 依赖）。"""
+"""Plot fidelity decay with Pillow."""
 import pandas as pd
 from PIL import Image, ImageDraw, ImageFont
-
-CSV = r"G:\亚太数模\2026APMCM\problem2\results\fidelity_by_distance.csv"
-OUT = r"G:\亚太数模\2026APMCM\problem2\results\fidelity_decay.png"
+from pathlib import Path
+CSV = Path(__file__).resolve().parent / "results" / "fidelity_by_distance.csv"
+OUT = CSV.with_name("fidelity_decay.png")
 
 df = pd.read_csv(CSV)
 
 W, H = 1000, 640
-LEFT, RIGHT, TOP, BOT = 90, 960, 60, 560   # 绘图区
+LEFT, RIGHT, TOP, BOT = 90, 960, 60, 560   # Plot area.
 
 img = Image.new("RGB", (W, H), "white")
 dr = ImageDraw.Draw(img)
@@ -21,7 +21,7 @@ try:
 except Exception:
     font = font_s = font_t = ImageFont.load_default()
 
-# log2 映射：距离 4..256 -> x 均匀
+# Use a log2 distance axis to space the seven distance levels equally.
 xs = [4, 8, 16, 32, 64, 128, 256]
 import math
 def X(d):
@@ -29,7 +29,7 @@ def X(d):
 def Y(f):
     return BOT - f * (BOT - TOP)
 
-# 网格 + 刻度
+# Draw the grid and tick labels.
 for d in xs:
     x = X(d)
     dr.line([(x, TOP), (x, BOT)], fill=(225, 225, 225), width=1)
@@ -41,7 +41,7 @@ for fy in [0, 0.2, 0.4, 0.6, 0.8, 1.0]:
 
 dr.rectangle([LEFT, TOP, RIGHT, BOT], outline=(120, 120, 120), width=1)
 dr.text((LEFT, TOP - 34), "acoustic fidelity F(d) (geometric mean)", fill=(0, 0, 0), font=font_t)
-# y 轴标签（旋转文字用 transposed 图实现略复杂，此处放左侧简化）
+# Place the y-axis label to the left of the plot.
 dr.text((22, (TOP + BOT) // 2 - 40), "F(d)", fill=(0, 0, 0), font=font_t)
 dr.text((LEFT + (RIGHT - LEFT) // 2 - 60, BOT + 40), "propagation distance (m)", fill=(0, 0, 0), font=font_t)
 
@@ -52,9 +52,9 @@ for ct in ["flat", "mod", "tv"]:
     sub = df[df["call_type"] == ct].sort_values("distance")
     pts = [(X(d), Y(f)) for d, f in zip(sub["distance"], sub["F_geo_mean"])]
     col = colors[ct]
-    # 折线
+    # Connect fidelity estimates.
     dr.line(pts, fill=col, width=3)
-    # 误差棒 + 点
+    # Add points and error bars.
     for d, f, sd in zip(sub["distance"], sub["F_geo_mean"], sub["F_geo_sd"]):
         x, y = X(d), Y(f)
         ylo, yhi = Y(f - sd), Y(f + sd)
@@ -63,7 +63,7 @@ for ct in ["flat", "mod", "tv"]:
         dr.line([(x - 5, yhi), (x + 5, yhi)], fill=col, width=2)
         dr.ellipse([x - 5, y - 5, x + 5, y + 5], fill=col, outline="white")
 
-# 图例
+# Draw the legend.
 lx, ly = RIGHT - 190, TOP + 10
 for i, ct in enumerate(["flat", "mod", "tv"]):
     y = ly + i * 30

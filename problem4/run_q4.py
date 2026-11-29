@@ -17,10 +17,8 @@ import matplotlib.pyplot as plt
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 OUT = HERE / "results"
-DATA = ROOT / "题目与要求/date"
+DATA = next(ROOT.glob("*/date/Data02_AfricanPenguins_playbacks_data.csv")).parent
 Q2 = ROOT / "problem2"
-if not Q2.is_dir():
-    Q2 = ROOT / "11.27 问题二"
 Q3 = ROOT / "problem3"
 sys.path.insert(0, str(Q3))
 from models import CALLS, COMBOS, CONTEXTS

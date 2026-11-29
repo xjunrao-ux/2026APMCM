@@ -1,8 +1,8 @@
-# 分组验证、区间与模型边界
+# Grouped validation, intervals, and model scope
 
-外层五折留出完整实验，每折仅在训练实验中再分五折选择总体响应结构和正鸣叫次数分布。全部 278 行获得折外预测，且 139 对均未跨折。总体响应 Brier = 0.159，AUC = 0.828，八类组合平均对数损失 = 1.108。各外折选中的模型见 grouped_oof.csv。以下是内部验证，外部泛化仍需独立实验评估。
+The outer five folds hold out whole experiments. A separate five-fold split within each training set selects the overall response structure and positive call-count family. All 278 rows have out-of-fold predictions and the 139 pairs stay intact. The overall response Brier score is 0.159, AUC is 0.828, and mean combination log loss is 1.108. See grouped_oof.csv for selections. Independent experiments are needed to evaluate external performance.
 
-| 总体响应预测分组 | 样本数 | 平均预测概率 | 观测率 |
+| Overall response prediction bin | Count | Mean prediction | Observed rate |
 |---|---|---|---|
 | 1 | 56 | 0.077 | 0.107 |
 | 2 | 55 | 0.148 | 0.164 |
@@ -10,9 +10,9 @@
 | 4 | 55 | 0.535 | 0.564 |
 | 5 | 56 | 0.854 | 0.839 |
 
-## 模型选择与敏感性
+## Model selection and sensitivity
 
-| 对象 | 候选结构 | 折外平均负对数似然 ↓ |
+| Endpoint | Candidate structure | Out-of-fold mean negative log-likelihood ↓ |
 |---|---|---|
 | count | nb | 2.2219 |
 | count | poisson | 2.6311 |
@@ -21,11 +21,11 @@
 | overall | pooled_interaction | 0.4972 |
 | overall | quadratic | 0.4995 |
 
-总体响应选择 full_interaction，使用工作独立边际 Logistic 并对配对整组重抽样。固定斜率施加弱岭惩罚以控制近分离。随机截距 Logistic 采用 24 点 Gauss–Hermite 积分，实验截距标准差 1.093。积分后的 control、flat、mod、tv 标准化概率依次为 0.143, 0.596, 0.610, 0.679。控制声仅一条音轨，主模型的区间条件于所用刺激集合，未估计新音轨的预测误差。
+The selected overall structure is full_interaction, fitted with working-independence marginal logistic regression and paired resampling. A weak ridge penalty mitigates near separation. The random-intercept logistic comparison uses 24-point Gauss–Hermite quadrature and experiment-intercept SD 1.093. Its integrated probabilities for control, flat, mod, and tv were 0.143, 0.596, 0.610, 0.679. With one control track, the intervals are conditional on the stimuli used.
 
-组合第二阶段为七类岭多项 Logistic。模型为三种自然声设置共有效应，惩罚强度取其他斜率的 1/10，以便在自然声间共享信息。控制声和等权自然声参考设计各加每类 0.25 个伪计数。其余斜率惩罚强度默认 2，敏感性表另给出强度 1、4 及按非空潜伏期编码事件的预测。发生率取对应行为组合的边际和。固定目标协变量分布、模型选择和情境权重后，按 139 个 expID 有放回整组抽取，取点态百分位区间。稀有组合的效应受收缩强度影响。
+The conditional combination model is seven-category ridge multinomial logistic regression. It shares a natural-call effect with one tenth of the slope penalty. The control and equal-weight natural reference designs add 0.25 pseudo-counts per category. The default remaining penalty is 2. Sensitivity outputs use 1 and 4 and also code events from nonmissing latency. Marginal behavior probabilities sum corresponding combination probabilities. Pointwise percentile intervals resample 139 whole expIDs after fixing the target covariates, selected model, and context weights. Shrinkage affects rare combinations.
 
-| 行为 | 时间模型 | 折外负对数似然 ↓ |
+| Behavior | Latency model | Out-of-fold negative log-likelihood ↓ |
 |---|---|---|
 | Approach | lognormal | 0.5794 |
 | Approach | weibull | 0.5933 |
@@ -37,29 +37,29 @@
 | Vocal | weibull | 1.3580 |
 | Vocal | window_two_part | 1.1094 |
 
-三种时间模型使用相同观测窗、即时响应区间与折。单分布 Weibull 和对数正态 AFT 把全体未发生记录纳入右删失似然。主模型在窗内的生存函数为 S(t)=1−p·F(t)/F(60)，p 为该行为的 60 秒发生概率，F 为对数正态分布。未响应似然为 1−p；已响应使用 p·f(t)/F(60)，零秒使用 p·F(0.5)/F(60)。接近的已响应时间合并估计。两部分建模容许大量未响应与少数早期事件并存。RMST 为 60(1−p)+p·E[T | T≤60]。仅在 0–60 秒内解释。
+All three latency models use the same window, immediate-event interval, and folds. The Weibull and lognormal AFT comparisons right-censor unobserved events. The reference survival function is S(t)=1−p·F(t)/F(60), where p is 60-second occurrence and F the lognormal CDF. The likelihood is 1−p for no response, p·f(t)/F(60) for an observed response, and p·F(0.5)/F(60) for a zero-second record. Approach times are pooled. RMST is 60(1−p)+p·E[T | T≤60]. The time model applies within 0–60 s.
 
-| 行为 | 5 秒 Brier | 15 秒 Brier | 60 秒 Brier | 强度正值率 实测／预测 | 强度均值 实测／预测 | 强度 MAE |
+| Behavior | 5 s Brier | 15 s Brier | 60 s Brier | Positive intensity observed/predicted | Mean intensity observed/predicted | Intensity MAE |
 |---|---|---|---|---|---|---|
 | HeadsUp | 0.149 | 0.156 | 0.156 | 0.245／0.241 | 5.86／5.85 | 7.27 |
 | Vocal | 0.125 | 0.124 | 0.126 | 0.306／0.302 | 1.15／1.03 | 1.08 |
 | Approach | 0.027 | 0.060 | 0.071 | 0.083／0.077 | 3.15／2.95 | 5.38 |
 
-Code1 的三个选定模型已用 R 重新拟合。下表的 Rhat 和 ESS 汇总固定效应、随机截距标准差及负二项形状参数，发散与树深计数覆盖全部预热后迭代。主模型的正鸣叫次数分布为 nb。播放前次数以 log(1+x) 进入主模型的正值概率和次数两部分。
+The Code1 benchmarks refit the three selected R models. Rhat and ESS summarize fixed effects, random-intercept SDs, and negative binomial shape. Divergence and tree-depth counts cover all post-warmup draws. The positive vocal count uses nb. The log(1+x) pre-playback count enters both the positive probability and count models.
 
-| R 基准 | 最大 Rhat | 最小 bulk ESS | 最小 tail ESS | 发散 | 达到树深上限 |
+| R benchmark | Max Rhat | Min bulk ESS | Min tail ESS | Divergences | At tree-depth limit |
 |---|---|---|---|---|---|
 | HeadsUp | 1.001 | 3261 | 5092 | 0 | 0 |
 | Vocal | 1.000 | 10640 | 22147 | 0 | 0 |
 | Approach | 1.001 | 4788 | 8304 | 0 | 0 |
 
-另以原研究采用的计数分布拟合正抬头时长。在 68 个正观测上，零截断负二项的折外 MAE 为 13.21 秒，有界均值模型为 12.74 秒。主表采用有界均值模型，以符合观测窗口的上限。
+As a benchmark, fit the count family from the source study to positive heads-up durations. For 68 positive observations, the out-of-fold MAEs were 13.21 s for a zero-truncated negative binomial and 12.74 s for the bounded mean model. The main table uses the bounded mean to respect the observation window.
 
-所有主拟合、五折验证和 499 次配对重抽样均要求优化器成功返回；输出还校验八类概率总和、条件构成总和、事件与无事件互补、强度期望乘积以及时间边界。结果以群体为单位。
+All primary fits, five-fold fits, and 499 paired resamples require successful optimization. Export checks cover combination totals, conditional totals, event complements, intensity product identities, and latency bounds. Results apply to group playbacks.
 
-在留出的实际响应回放中，把预测的条件中位时间与观测秒数对照。0 秒记录按首个半秒处理，误差取预测值到该时间区间的距离。60 秒内是否发生响应的成绩见上面的 Brier 分数。
+For held-out responding playbacks, compare the conditional median with the observed onset. Treat zero-second events as intervals covering the first half-second, and measure distance to that interval. The Brier scores above assess occurrence within the window.
 
-| 行为 | 折外实测响应数 | 平均绝对时间误差（秒） | 绝对时间误差中位数（秒） |
+| Behavior | Held-out observed events | Mean absolute time error (s) | Median absolute time error (s) |
 |---|---|---|---|
 | HeadsUp | 68 | 1.39 | 1.01 |
 | Vocal | 81 | 3.07 | 1.70 |

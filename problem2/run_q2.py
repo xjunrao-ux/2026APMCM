@@ -13,7 +13,7 @@ import pandas as pd
 from scipy.optimize import isotonic_regression
 from scipy.stats import t
 
-from 核验第二问方案 import CALLS, DATA, DISTANCE, fit, load_correlations, predict
+from verify_q2_analysis import CALLS, DATA, DISTANCE, fit, load_correlations, predict
 from q2_figures import draw_figures
 
 

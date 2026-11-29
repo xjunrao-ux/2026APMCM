@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-第二问 · 退化模型对比：作者 GAM vs 噪声退化模型(SNR) × 三套权重。
+Question 2: compare the original GAM and an SNR model under three weighting schemes.
 
-退化模型（拟合）两个：
-  1) 作者 GAM：gam(correlation ~ s(d,k=3), REML)，取自 gam_predictions.csv；
-  2) 噪声退化模型：μ(d)=a·√(S/(1+S))，S=(L/d)^2，即 μ=a/√(1+(d/L)^2)（球面扩散+平稳噪声）。
+Models:
+  1. Original GAM: gam(correlation ~ s(d,k=3), REML), from gam_predictions.csv.
+  2. SNR: μ(d)=a·√(S/(1+S)), with S=(L/d)^2 for spherical spreading and stationary noise.
 
-权重（合成）三个：CRITIC（主）、熵权法、平均权重。
-输出：2 模型 × 3 权重 × 3 叫声 × 3 阈值 的 D(τ)，以及 GAM vs SNR 曲线对比图。
+Weights: CRITIC (primary), entropy, and equal weights.
+Export D(τ) for each model, weighting scheme, call, and threshold, and compare the curves.
 """
 from pathlib import Path
 
@@ -18,8 +18,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
 
-DATA_DIR = Path(r"C:\Users\34232\Documents\GitHub\2026APMCM\题目与要求\date")
-GAM_CSV = Path(r"G:\亚太数模\2026APMCM\problem2\results\gam_predictions.csv")
+DATA_DIR = next(Path(__file__).resolve().parents[2].glob("*/date/Code2_AfricanPenguins_signal_degradation.R")).parent
+GAM_CSV = Path(__file__).resolve().parents[1] / "results/gam_predictions.csv"
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "results"
 
@@ -134,15 +134,15 @@ def main():
 
     X = means.transpose(0, 2, 1).reshape(-1, 3)
     w_crit, w_ent, w_eq = critic_weights(X), entropy_weights(X), np.full(3, 1 / 3)
-    models = {"作者GAM": gam, "噪声退化(SNR)": snr}
-    weights = {"CRITIC(主)": w_crit, "熵权": w_ent, "平均": w_eq}
+    models = {"Original GAM": gam, "SNR": snr}
+    weights = {"CRITIC": w_crit, "Entropy": w_ent, "Equal": w_eq}
 
-    # 主结果表
+    # Main range table.
     rows = []
-    print("== 有效通信距离 D(τ)：2 退化模型 × 3 权重 ==")
+    print("== Effective communication ranges D(τ) by model and weighting scheme ==")
     for mname, curves in models.items():
         print(f"\n【{mname}】")
-        print(f"{'权重':<10}{'叫声':<6}{'D(0.5)':>9}{'D(0.6)':>9}{'D(0.7)':>9}")
+        print(f"{'Weights':<10}{'Call':<6}{'D(0.5)':>9}{'D(0.6)':>9}{'D(0.7)':>9}")
         for wname, w in weights.items():
             F = combine(curves, w)
             for ci, c in enumerate(CALLS):
@@ -153,9 +153,9 @@ def main():
                 print(f"{wname:<10}{c:<6}{fmt(d5):>9}{fmt(d6):>9}{fmt(d7):>9}")
     pd.DataFrame(rows).to_csv(OUT / "model_weight_comparison.csv", index=False, encoding="utf-8-sig")
 
-    # 对比图：GAM vs SNR（CRITIC 主权重）
+    # Compare the GAM and SNR curves using CRITIC weights.
     colors = {"flat": "#7CCD7C", "mod": "#8B4726", "tv": "#27408B"}
-    labels = {"flat": "平直型 flat", "mod": "调制型 mod", "tv": "双声型 tv"}
+    labels = {"flat": "Flat", "mod": "Modulated", "tv": "Two-voice"}
     fig, axes = plt.subplots(1, 2, figsize=(12, 5), dpi=200, sharey=True)
     for ax, (mname, curves) in zip(axes, models.items()):
         F = combine(curves, w_crit)
@@ -164,14 +164,14 @@ def main():
         for t in (0.5, 0.7):
             ax.axhline(t, color="gray", ls=":", lw=1)
         ax.set_xscale("log"); ax.set_xticks(DIST); ax.set_xticklabels([int(d) for d in DIST])
-        ax.set_xlabel("距离 (m)"); ax.set_ylim(0, 1); ax.grid(ls=":", alpha=0.4)
-        ax.set_title(f"{mname} × CRITIC 主权重")
+        ax.set_xlabel("Distance (m)"); ax.set_ylim(0, 1); ax.grid(ls=":", alpha=0.4)
+        ax.set_title(f"{mname} with CRITIC weights")
         if ax is axes[0]:
-            ax.set_ylabel("保真度 F")
+            ax.set_ylabel("Fidelity F")
             ax.legend(fontsize=9, frameon=False)
     fig.tight_layout()
     fig.savefig(OUT / "model_comparison.png")
-    print(f"\n图已保存：{OUT / 'model_comparison.png'}")
+    print(f"\nSaved {OUT / 'model_comparison.png'}")
 
 
 if __name__ == "__main__":

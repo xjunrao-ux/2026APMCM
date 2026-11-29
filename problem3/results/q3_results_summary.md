@@ -1,48 +1,48 @@
-# 第三问运行结果
+# Question 3 reference results
 
-139 个配对实验中，自然叫声后有 90/139 组出现响应（64.7%），控制声后有 18/139 组（12.9%）。只对自然声响应的有 74 对，只对控制声响应的有 2 对。双侧精确 McNemar 检验 p = 7.75e-20。
+Among 139 paired experiments, 90/139 (64.7%) responded to the natural call and 18/139 (12.9%) to the control. Natural-only and control-only responses occurred in 74 and 2 pairs, respectively. The two-sided exact McNemar p-value was 7.75e-20.
 
-在相同的情境、距离和群体规模分布上，将三种自然声等权平均，相对控制声的调整概率差为 49.36 [41.50, 55.85] 个百分点，边际优势比为 10.60 [6.93, 16.71]。第三问主模型使用按实验配对重抽样所得的点态 95% 区间。
+Standardizing to the same context, distance, and group size distributions, the three natural calls averaged 49.36 [41.50, 55.85] percentage points above control at equal weights. The marginal odds ratio was 10.60 [6.93, 16.71]. The reference model uses pointwise 95% intervals from paired experiment resampling.
 
-## 哪些条件与响应有关
+## Conditions associated with response
 
-| 声型 | 实测响应数／实验数 | 共同协变量分布下的调整概率，% |
+| Call | Observed responses / experiments | Standardized probability (%) |
 |---|---|---|
 | control | 18/139 | 14.06 [8.79, 19.58] |
 | flat | 29/48 | 60.04 [47.68, 70.71] |
 | mod | 21/33 | 61.98 [48.67, 75.24] |
 | tv | 40/58 | 68.24 [55.98, 76.91] |
 
-| 对比 | 调整概率差，百分点 | 边际优势比 |
+| Contrast | Adjusted difference (pp) | Marginal odds ratio |
 |---|---|---|
-| flat 相对 control | 45.98 [34.78, 56.21] | 9.19 [5.46, 16.04] |
-| mod 相对 control | 47.92 [34.44, 61.01] | 9.97 [5.38, 20.09] |
-| tv 相对 control | 54.18 [41.27, 62.97] | 13.14 [7.14, 23.00] |
-| flat 相对 mod | -1.94 [-17.90, 15.00] | 0.92 [0.46, 1.90] |
-| flat 相对 tv | -8.20 [-21.42, 6.40] | 0.70 [0.37, 1.35] |
-| mod 相对 tv | -6.26 [-21.91, 11.06] | 0.76 [0.38, 1.67] |
+| flat vs control | 45.98 [34.78, 56.21] | 9.19 [5.46, 16.04] |
+| mod vs control | 47.92 [34.44, 61.01] | 9.97 [5.38, 20.09] |
+| tv vs control | 54.18 [41.27, 62.97] | 13.14 [7.14, 23.00] |
+| flat vs mod | -1.94 [-17.90, 15.00] | 0.92 [0.46, 1.90] |
+| flat vs tv | -8.20 [-21.42, 6.40] | 0.70 [0.37, 1.35] |
+| mod vs tv | -6.26 [-21.91, 11.06] | 0.76 [0.38, 1.67] |
 
-| 情境 | 自然声响应数／实验数 | 控制声响应数／实验数 |
+| Context | Natural responses / experiments | Control responses / experiments |
 |---|---|---|
 | after | 19/36 | 7/36 |
 | commuting | 35/65 | 6/65 |
 | searching | 36/38 | 5/38 |
 
-以下三种情境均采用全部回放的相同距离与群体规模分布，三种自然声等权。每种声型的分情境对比见 [情境对比表](q3_context_contrasts.csv)。
+All contexts use the same pooled distance and group size distributions and equal weights for the natural calls. [Context contrasts](q3_context_contrasts.csv) gives the call-specific comparisons.
 
-| 情境 | 调整自然声概率，% | 调整控制声概率，% | 调整差，百分点（95% 区间） |
+| Context | Natural probability (%) | Control probability (%) | Adjusted difference (pp), with 95% interval |
 |---|---|---|---|
 | after | 57.81 | 18.41 | 39.40 [27.79, 48.70] |
 | commuting | 55.90 | 12.10 | 43.81 [32.35, 54.16] |
 | searching | 85.83 | 13.20 | 72.63 [62.01, 80.32] |
 
-叫声与情境六项交互系数的联合得分检验 p = 0.00201。全数据按组五折选中的结构为 full_interaction。距离增加 10 m 的平均预测概率变化为 -0.32 [-2.07, 0.74] 个百分点，群体增加 1 只为 -0.82 [-1.41, -0.31] 个百分点。计算仅使用变化后仍处于总体观测范围的行。
+The joint score test for the six call-by-context terms gives p=0.00201. Five-fold grouped selection chose full_interaction. The average predicted change was -0.32 [-2.07, 0.74] pp per 10 m and -0.82 [-1.41, -0.31] pp per additional penguin, using only rows inside the overall observed range after the change.
 
-## 一次回放后会出现哪些行为组合
+## Behavior combinations within one playback
 
-H 为抬头、V 为鸣叫、A 为接近。139 对实验内交换一次回放的完整组合标签，共进行 50,000 次置换。八类边际分布相同的全局检验 p = 0.00002（蒙特卡洛下限 1/50,001）。
+H means heads-up, V vocalization, and A approach. In each of 50,000 permutations, complete combination labels could swap within each of 139 pairs. The global test of equal eight-category distributions gives p=0.00002, with a Monte Carlo lower bound of 1/50,001.
 
-| 组合 | 自然声次数 | 控制声次数 | 等权自然声相对控制声的调整概率差，百分点 |
+| Combination | Natural count | Control count | Equal-weight natural minus control (pp) |
 |---|---|---|---|
 | 000 | 49 | 121 | -49.36 [-55.85, -41.50] |
 | A | 1 | 0 | 0.74 [0.19, 1.89] |
@@ -53,35 +53,35 @@ H 为抬头、V 为鸣叫、A 为接近。139 对实验内交换一次回放的�
 | HV | 28 | 0 | 19.27 [13.09, 25.56] |
 | HVA | 14 | 0 | 9.19 [5.28, 14.49] |
 
-| 声型相对控制声 | 仅抬头变化，百分点 | 抬头＋鸣叫变化，百分点 |
+| Call vs control | Heads-up only (pp) | Heads-up + vocalization (pp) |
 |---|---|---|
 | flat | -4.21 [-10.32, 1.87] | 27.15 [15.34, 37.64] |
 | mod | 1.04 [-6.74, 10.79] | 17.58 [8.60, 28.15] |
 | tv | -1.62 [-7.63, 5.38] | 13.07 [6.51, 21.29] |
 
-三种自然声各自对控制声的全部八类调整差值见 [组合对比表](q3_contrasts.csv)。稀有组合的数值受到收缩强度影响，逐项区间未做多重比较校正。配对置换依赖配对内可交换假设，调整模型使用每次回放的实际距离。
+See [combination contrasts](q3_contrasts.csv) for all eight differences by call. Shrinkage affects rare combinations, and pointwise intervals use no multiplicity correction. The permutation test assumes exchangeability within pairs. The adjusted model uses the observed distance for each playback.
 
-## 群体规模为 8 只时，通常多久出现响应
+## Response timing in groups of 8 penguins
 
-预测单元依次列出「60 秒内发生概率（%）／发生者首次响应中位秒数」。情境权重为进食后 36/139、赶路 65/139、搜寻 38/139。各情境的时间分布按事件概率加权混合后求中位数。接近时间合并 23 次事件估计。最右列给出完全匹配声型、距离、群大小的实际回放数，以及其中抬头、鸣叫、接近的事件数。
+Cells show 60-second probability (%) / median onset among responding playbacks (s). Context weights are after feeding 36/139、commuting 65/139、searching 38/139. The median comes from mixing context-specific time distributions weighted by event probabilities. The approach model pools 23 events. The last column gives matching playbacks and heads-up, vocalization, and approach counts.
 
-| 叫声 | 距离 m | 抬头 %／秒 | 鸣叫 %／秒 | 接近 %／秒 | 实测回放；H/V/A 事件数 |
+| Call | Distance (m) | Heads-up (% / s) | Vocalization (% / s) | Approach (% / s) | Trials and H/V/A counts |
 |---|---|---|---|---|---|
-| flat | 50 | 49.0／1.6 | 56.2／2.7 | 13.3／8.1 | 无该条件观测 |
-| flat | 100 | 实测无响应（模型 41.7／1.8） | 56.9／3.2 | 实测无响应（模型 9.7／8.1） | 1 次；0/1/0 |
-| flat | 150 | 34.0／1.9 | 56.9／3.8 | 6.9／8.1 | 无该条件观测 |
-| mod | 50 | 49.3／1.6 | 实测无响应（模型 50.7／2.4） | 23.7／8.1 | 1 次；1/0/1 |
-| mod | 100 | 实测无响应（模型 42.3／1.8） | 实测无响应（模型 52.9／2.9） | 实测无响应（模型 19.4／8.1） | 1 次；0/0/0 |
-| mod | 150 | 34.7／1.9 | 54.4／3.4 | 15.4／8.1 | 无该条件观测 |
-| tv | 50 | 42.9／1.7 | 59.4／3.2 | 22.8／8.1 | 无该条件观测 |
-| tv | 100 | 33.4／1.9 | 61.9／3.7 | 16.5／8.1 | 无该条件观测 |
-| tv | 150 | 24.5／2.1 | 63.4／4.4 | 11.4／8.1 | 无该条件观测 |
+| flat | 50 | 49.0／1.6 | 56.2／2.7 | 13.3／8.1 | No matching playback |
+| flat | 100 | No response observed (model: 41.7／1.8) | 56.9／3.2 | No response observed (model: 9.7／8.1) | 1 trials, 0/1/0 |
+| flat | 150 | 34.0／1.9 | 56.9／3.8 | 6.9／8.1 | No matching playback |
+| mod | 50 | 49.3／1.6 | No response observed (model: 50.7／2.4) | 23.7／8.1 | 1 trials, 1/0/1 |
+| mod | 100 | No response observed (model: 42.3／1.8) | No response observed (model: 52.9／2.9) | No response observed (model: 19.4／8.1) | 1 trials, 0/0/0 |
+| mod | 150 | 34.7／1.9 | 54.4／3.4 | 15.4／8.1 | No matching playback |
+| tv | 50 | 42.9／1.7 | 59.4／3.2 | 22.8／8.1 | No matching playback |
+| tv | 100 | 33.4／1.9 | 61.9／3.7 | 16.5／8.1 | No matching playback |
+| tv | 150 | 24.5／2.1 | 63.4／4.4 | 11.4／8.1 | No matching playback |
 
-在有观测的条件下，事件数为 0 表示该行为未响应。完整[潜伏期表](q3_latency_predictions.csv)另标出距离超出对应声型和情境实测范围的预测。对某声型从未观察到的行为，发生者中位时间留空。未观察到行为不能判断企鹅是否听到了声音。
+Zero events means no behavior of that type was observed in the matching playbacks. The [latency table](q3_latency_predictions.csv) flags predictions outside the call and context distance range. Conditional medians require at least one event of the behavior for that call. Playback data alone do not establish whether the penguins heard the sound.
 
-以 flat、100 m、8 只的抬头为例，60 秒发生概率为 41.72%。发生者的一半对应全部回放的 20.86%，累计概率到此水平的时间约为 1.75 秒。该条件实测 1 次，抬头 0 次。
+For heads-up with flat calls at 100 m and 8 penguins, the 60-second probability is 41.72%. Half of the responding playbacks corresponds to 20.86% of all playbacks. The cumulative probability reaches this level at about 1.75 s. The observed count is 0/1.
 
-| 播放后，秒 | 全部回放累计发生，% | 窗内响应者累计发生，% |
+| Time since playback (s) | All playbacks (%) | Responding playbacks (%) |
 |---|---|---|
 | 1 | 10.51 | 25.20 |
 | 1.5 | 17.81 | 42.69 |
@@ -89,48 +89,48 @@ H 为抬头、V 为鸣叫、A 为接近。139 对实验内交换一次回放的�
 | 2 | 23.49 | 56.32 |
 | 60 | 41.72 | 100.00 |
 
-所有代表条件的分时点概率及区间见[累计概率曲线](q3_latency_curves.csv)。[逐次回放表](q3_trial_responses.csv)记录实际最早事件和秒数；同秒开始的行为全部保留。
+The [cumulative curves](q3_latency_curves.csv) give intervals over time for all representative conditions. [Playback rows](q3_trial_responses.csv) list the earliest observed event and its time, retaining ties.
 
-## 响应强度
+## Response intensity
 
-下表选取 searching、100 m、8 只、播放前 60 秒鸣叫数为样本中位数的情境。每格依次为「发生正值的概率（%）／正值条件均值／每次回放的期望」。
+The table fixes searching, 100 m, 8 penguins, and the median number of calls in the pre-playback 60 s. Each cell gives the probability of a positive outcome (%), conditional mean, and expectation per playback.
 
-| 叫声 | 抬头（%／秒／秒） | 鸣叫（%／次／次） | 接近（%／秒／秒） |
+| Call | Heads-up (% / s / s) | Vocalization (% / count / count) | Approach (% / s / s) |
 |---|---|---|---|
 | control | 10.9／18.1／1.97 | 12.9／2.4／0.31 | 3.4／38.1／1.29 |
 | flat | 37.5／20.5／7.70 | 62.7／3.3／2.08 | 7.2／38.1／2.74 |
 | mod | 36.7／27.0／9.89 | 57.0／5.7／3.24 | 18.2／38.1／6.93 |
 | tv | 28.2／28.1／7.95 | 70.7／3.5／2.49 | 16.8／38.1／6.41 |
 
-接近正持续时间有 23 条，表中正值时长使用合并均值。原始鸣叫次数包含播放前已有鸣叫活动的群体，故其正值概率与鸣叫响应概率可不同。
+The positive approach mean pools 23 recorded durations. Post-playback counts include groups already vocalizing before playback, so the probability of a positive count can differ from the probability of a vocal response.
 
-## 复现与第四问接口
+## Reproduction and model exports
 
-运行 `python run_q3.py` 会调用 R 执行 Code1，然后生成第三问预测和两份附件对照。本次按 expID 重抽样 499 次，Python 随机种子 20261127。环境依赖和命令见[程序运行思路](../第三题的程序运行思路.md)。
+Run python run_q3.py --reference to execute Code1 in R and generate these predictions and reference comparisons. This run resampled expID 499 times with Python seed 20261127.
 
-第四问读取 q3_behavior_combo_predictions.csv 的 p_all 即可取得一次群体回放的八类概率。q3_latency_predictions.csv 的 Context=standardized 为情境综合行，其余为分情境行。q3_overall_response_predictions.csv 与 q3_intensity_predictions.csv 给出总体响应概率和三项强度。列名后缀 _lo、_hi 对应点态 95% 区间。频数、置信区间和群体规模均以群体回放为解释单位。
+Column p_all in q3_behavior_combo_predictions.csv gives the eight probabilities per group playback. In q3_latency_predictions.csv, Context=standardized denotes pooled predictions. Response and intensity outputs are in q3_overall_response_predictions.csv and q3_intensity_predictions.csv. The suffixes _lo and _hi denote pointwise 95% intervals. The group playback is the unit of analysis.
 
-## 附件基准在第三问中回答什么
+## Comparison with published benchmarks
 
-Code1 直接读取 Data02，生成行为组合和自然声／控制声频数。脚本沿用作者选定的三个 brms 模型、先验及随机效应。本次各模型运行 4 条链，每链 20000 次迭代，含 5000 次预热。补充三使用同一批实验。下表逐项核对参数的后验均值和 95% 可信区间。[完整系数与 PDF 页码](q3_supplementary3_parameters.csv)
+Code1 reads Data02 and builds the behavior combinations and natural/control counts. It uses the three brms models, priors, and random effects selected by the authors. Each fit used 4 chains with 20000 iterations and 5000 warmup draws per chain. Supplementary 3 uses the same experiments. The table compares posterior means and 95% credible intervals. [Full coefficients and source pages](q3_supplementary3_parameters.csv)
 
-| 行为 | 参数 | 补充三 | 本次 R 拟合 |
+| Behavior | Parameter | Supplementary 3 | R fit |
 |---|---|---|---|
 | HeadsUp | hu_CallTypeflat | -2.03 [-2.86, -1.23] | -2.03 [-2.86, -1.24] |
 | HeadsUp | scaleNpenguins | -0.31 [-0.58, -0.03] | -0.31 [-0.58, -0.03] |
 | Vocal | VocalNcallsBefore | 0.18 [0.03, 0.33] | 0.18 [0.03, 0.32] |
 | Approach | CallTypetv | 3.57 [0.72, 8.21] | 3.54 [0.71, 8.12] |
 
-按 95% 区间完全高于零、完全低于零或包含零核对，50/51 项分类一致。分类有差异的参数为 Approach 的 CallTypemod。原表保留两位小数，接近零的区间端点对舍入和采样波动较敏感。hu 表示零值的对数优势。抬头的 hu_CallTypeflat 为负，意味着 flat 比控制声更容易产生正的抬头时长。scaleNpenguins 描述抬头正值模型中群体规模增加一个样本标准差时的变化。接近模型中的声型主效应对应参考情境 after。
+Using whether each 95% interval is above zero, below zero, or contains zero, 50/51 classifications agree. Classifications differ for Approach: CallTypemod. The source table rounds to two decimals. Interval endpoints near zero are sensitive to rounding and sampling variation. hu is the log-odds of a zero. A negative heads-up hu_CallTypeflat implies a higher probability of a positive duration than the control. For positive durations, scaleNpenguins measures the effect of a one-SD increase in group size. The approach model’s call main effects use the after-feeding context.
 
-在搜寻、flat、100 m、8 只和播放前鸣叫数中位数条件下，两套模型对同一事件的预测如下。R 一栏是后验均值与 95% 可信区间，第三问一栏给出点估计与配对重抽样 95% 区间。[全部条件](q3_code1_comparison.csv)
+The table compares searching, flat calls, 100 m, 8 penguins, and median pre-playback calls. The R benchmark shows posterior means and 95% credible intervals. The reference model shows point estimates and paired-resampling 95% intervals. [All scenarios](q3_code1_comparison.csv)
 
-| 事件 | R 基准，% | 第三问主模型，% |
+| Event | R benchmark (%) | Question 3 reference (%) |
 |---|---|---|
 | ApproachYesNo = 1 | 7.9 [0.7, 24.5] | 13.4 [6.1, 21.9] |
 | HeadsUpDuration > 0 | 44.0 [30.5, 58.0] | 37.5 [19.2, 53.8] |
 | VocalNcalls > 0 | 54.4 [40.3, 68.0] | 62.7 [45.1, 75.6] |
 
-Code1 的抬头和鸣叫 hurdle 部分仅含声型，同一声型的正值概率在各距离和情境相同。接近概率已对新实验的随机截距积分。两套模型的差值反映模型结构与估计方法的共同影响。
+Code1 uses only call type in the heads-up and vocalization hurdle terms, so for each call type their positive probabilities are constant across distances and contexts. Approach probabilities integrate over the new-experiment intercept. Differences reflect both model structure and estimation.
 
-补充四描述传播距离与录音相似度。以 flat 为例，50、100、150 m 的声谱图相关系数依次为 0.747、0.558、0.403，相同条件下按实测情境占比综合的 60 秒抬头概率依次为 49.0%、41.7%、34.0%。三种声学指标来自问题二复核过的 Code2 GAM，行为来自 Data02。它们按声型和距离并排展示，两项实验没有逐次回放的共同记录。[九种条件的声学与行为对照](q3_supplementary4.csv)
+Supplementary 4 relates distance to signal similarity. Flat-call spectrogram correlations at 50, 100, and 150 m were 0.747, 0.558, 0.403. Using observed context weights, the corresponding 60-second heads-up probabilities were 49.0%, 41.7%, 34.0%. The acoustic measures come from the Code2 GAM checked in Question 2, and the behaviors from Data02. The two sets align by call and distance without shared playback records. [Nine acoustic and behavior comparisons](q3_supplementary4.csv)

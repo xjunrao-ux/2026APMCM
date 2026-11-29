@@ -11,7 +11,7 @@ def percent(probability):
 
 
 def metres(value):
-    return f"{value:g} 米" if pd.notna(value) else "—"
+    return f"{value:g} m" if pd.notna(value) else "—"
 
 
 def count_interval(row):
@@ -34,70 +34,70 @@ def write_report(output, info):
     for call in CALLS:
         row = at100.loc[call]
         supported = hull.loc[call]
-        domain = (f"{supported.start_m:g}–{supported.limit_m:g} 米" if pd.notna(supported.start_m)
-                  else "无三情境共同覆盖")
+        domain = (f"{supported.start_m:g}–{supported.limit_m:g} m" if pd.notna(supported.start_m)
+                  else "No overlap across all three contexts")
         nrows.append([call, *[metres(pooled.at[call, t]) for t in (.5, .6, .7)],
                       domain, metres(supported.radius_m), percent(row.EI), count_interval(baseline.loc[call])])
     sections = [
-        "# 第四问答案",
-        "## 1. 通信有效性指标",
-        "用第二问的 GAM 估计声谱图、幅度谱和幅度包络在距离 d 处的保真度，"
-        "再用 CRITIC 权重 0.275187、0.263609、0.461204 加权为 F(d)。这些权重表示三个通道在本数据内的信息贡献。",
-        "行为指标定义为 EI=P(鸣叫或靠近)=P(鸣叫)+P(靠近)−P(两者同时)。"
-        "第三问八类组合中，含鸣叫或靠近的组合记 1，其余记 0。只抬头代表注意或警觉。"
-        "同距离、情境、群体规模下以自然声 EI 减去对照声 EI 得到 ΔEI。"
-        "综合情境按进食后 36/139、赶路 65/139、搜寻 38/139 加权。",
-        "## 2. 典型群体的有效半径和预计人数",
-        "在 5–200 米按 1 米步长检查。每个点要求保真度达到阈值 T，且 ΔEI 的 95% 距离同时带下界大于零。"
-        "从近端起取连续达标的最后一米。典型群体为 8 只。下表无额外保真度损失，"
-        "人数列取 100 米并假设发生群体响应时平均半群参与。方括号为逐项 95% 区间。",
-        table(["声型", "T=0.5", "T=0.6", "T=0.7", "三情境共同覆盖",
-               "共同覆盖内最远达标点（T=0.5）", "100 米群体响应", "100 米期望人数"], nrows),
-        f"100 米处同条件对照声的群体响应概率为 {percent(at100.control.iloc[0])}。"
-        "双声型在 44–110 米的共同覆盖区间内全段达标。更远的模型半径依赖部分情境外推。"
-        "调制型在搜寻情境下只有 1–4 只的观测，因此 8 只群体没有三情境共同覆盖。",
-        "预计人数等于群体规模乘以响应概率，再乘以响应时的平均参与比例。"
-        "分别计算恰一只参与、平均半群参与和全群参与三种情景，同一只企鹅只计一次。",
+        "# Question 4 Results",
+        "## 1. Communication effectiveness",
+        "The Question 2 GAM estimates fidelity at distance d for the spectrogram, amplitude spectrum, and amplitude envelope. "
+        "CRITIC combines them into F(d) with weights 0.275187, 0.263609, and 0.461204, reflecting their information contributions in these data.",
+        "Define the behavioral index EI as P(vocalization or approach), equal to the sum of the two marginal probabilities minus their overlap. "
+        "Sum the probabilities of all Question 3 combinations that include either behavior. Heads-up alone represents attention or alertness. "
+        "At the same distance, context, and group size, ΔEI is the natural-call EI minus the control EI. "
+        "Context weights are 36/139 for after feeding, 65/139 for commuting, and 38/139 for searching.",
+        "## 2. Effective radius and expected number of participants",
+        "Evaluate distances from 5 to 200 m in 1 m increments. A distance qualifies when fidelity meets T and the lower 95% simultaneous distance band for ΔEI is positive. "
+        "The radius is the last qualifying metre in the continuous range from the near end. The representative group has eight penguins. "
+        "The table applies no additional fidelity loss. Counts at 100 m assume that half the group participates on average when a group responds. Brackets give pointwise 95% intervals.",
+        table(["Call type", "T=0.5", "T=0.6", "T=0.7", "Overlap across all contexts",
+               "Farthest qualifying point in overlap (T=0.5)", "Group response at 100 m", "Expected count at 100 m"], nrows),
+        f"The matching control group response probability at 100 m is {percent(at100.control.iloc[0])}. "
+        "Two-voice calls meet both criteria throughout the 44–110 m common range. The longer model radius extrapolates for some contexts. "
+        "Searching playbacks of modulated calls included only groups of one to four, leaving no overlap across all contexts at eight penguins.",
+        "The expected count equals group size times the response probability times the average fraction participating given a response. "
+        "The scenarios assume one participant, half the group on average, or the entire group. Each penguin is counted once.",
     ]
     participation = u.query("call=='tv' and context=='standardized' and N==8 and distance==100 and scenario=='baseline'")
-    labels = {"one_participant": "恰一只参与", "half_on_average": "平均半群参与", "all": "全群参与"}
-    sections.append(table(["双声型在 100 米的参与假设", "期望人数"], [
+    labels = {"one_participant": "One participant", "half_on_average": "Half on average", "all": "Entire group"}
+    sections.append(table(["Participation for two-voice calls at 100 m", "Expected count"], [
         [labels[r.participation], count_interval(r)] for r in participation.itertuples()
     ]))
     scales = effects.query("CallType=='tv' and Context=='standardized' and Distance==100").sort_values("Npenguins")
     weight = effects.query("CallType=='tv' and Npenguins==8 and Distance==100").set_index("Context")
     sections.append(
-        "双声型在 100 米时，群体规模为 3、8、15 只的净行为增幅分别为 "
-        + "、".join(f"{100*x:.2f}" for x in scales.delta)
-        + " 个百分点。固定 8 只，三情境等权的净增幅为 "
-        + f"{100*weight.at['equal_weight','delta']:.2f} 个百分点。"
+        "For two-voice calls at 100 m, the net behavioral gains for groups of 3, 8, and 15 are "
+        + ", ".join(f"{100*x:.2f}" for x in scales.delta)
+        + " percentage points, respectively. At eight penguins, the equal-context net gain is "
+        + f"{100*weight.at['equal_weight','delta']:.2f} percentage points."
     )
-    scenario_names = {"baseline": "基线", "stricter_evaluation": "仅提高评价阈值",
-                      "harder_recognition": "评价阈值和识别门槛同时提高",
-                      "signal_loss": "保真度下降", "combined_stress": "联合作用"}
+    scenario_names = {"baseline": "Baseline", "stricter_evaluation": "Higher evaluation threshold only",
+                      "harder_recognition": "Higher evaluation and recognition thresholds",
+                      "signal_loss": "Fidelity loss", "combined_stress": "Combined stress"}
     tv = representative.query("call=='tv' and T in [.5,.7] and loss in [0,.2]")
     tv = tv[tv.scenario.isin(scenario_names)]
     sections.extend([
-        "## 3. 阈值、传播损失和识别能力",
-        "海况情景将三个通道的综合保真度统一降低 5%–20%。评价阈值 T 控制达标判定。"
-        "模拟识别能力下降时，使用以 τ 为中点、斜率为 20 的 Logistic 识别曲线。"
-        "同距离下保持控制声背景响应，并按识别概率的比例衰减自然声净增幅。"
-        "下表是双声型、8 只、100 米且平均半群参与的情景。",
-        table(["情景", "T", "τ", "保真度损失", "群体响应概率", "期望人数", "模型半径"], [
+        "## 3. Thresholds, propagation loss, and recognition",
+        "Sea-state scenarios decrease composite fidelity by 5%–20%. The evaluation threshold T sets the qualifying fidelity. "
+        "To simulate reduced recognition, use a logistic recognition curve with midpoint τ and slope 20. "
+        "Keep the matched control response and scale the natural-call gain by the ratio of recognition probabilities. "
+        "The table illustrates two-voice calls for eight penguins at 100 m, with half participating on average.",
+        table(["Scenario", "T", "τ", "Fidelity loss", "Group response probability", "Expected count", "Model radius"], [
             [scenario_names[r.scenario], f"{r.T:g}", f"{r.tau:g}", f"{r.loss:.0%}", percent(r.EI),
              count_interval(r), metres(r.pooled_distance_radius_m)] for r in tv.itertuples()
         ]),
-        f"零损失基线的行为区间复用第三问 {info['shared_resamples']:,} 组系数。"
-        f"留轨道验证覆盖 {info['held_out_tracks']} 条自然声录音，联合事件 Brier 分数为 {info['EI_brier']:.4f}。"
-        "海况、识别和参与比例是情景参数。现场噪声分贝和真实参与比例需要另行测量。",
-        "## 4. 实验改进与保护建议",
-        "增加独立控制录音，随机化自然声和对照声的播放顺序，尽量在相近距离完成实验对，"
-        "逐次测量接收距离、声级和背景声。优先补测搜寻时的中大型群体及 110 米以外的响应。"
-        "用同步视频和录音标识参加鸣叫、靠近和两者重叠的个体，估计实际参与比例。",
-        "在已确认的觅食热点，可试行船只绕避聚集群体并减少反复近距离接近，"
-        "同步记录船流、声谱和企鹅响应，与同期对照海域比较。"
-        "半径适合用来布设监测距离。制定航行管理范围还需要当地船噪、风浪、航道和群体活动数据。",
-        "[完整半径](radius.csv) · [传播与行为曲线](effects.csv) · [环境与人数情景](unified_scenarios.csv) · "
-        "[第三问来源和对齐核验](q3_model_source.json)",
+        f"The no-loss behavioral intervals reuse {info['shared_resamples']:,} Question 3 coefficient resamples. "
+        f"Validation held out {info['held_out_tracks']} natural tracks and gave a Brier score of {info['EI_brier']:.4f} for vocalization or approach. "
+        "Sea state, recognition, and participation are scenario parameters. Field noise levels and actual participation require measurements.",
+        "## 4. Experimental improvements and conservation",
+        "Add independent control recordings, randomize playback order, match distances within pairs, and measure receiver distance, sound level, and background noise for each trial. "
+        "Prioritize medium and large searching groups and distances beyond 110 m. "
+        "Synchronize video and audio to identify vocalizing and approaching penguins, including their overlap, and estimate actual participation.",
+        "At confirmed foraging hotspots, consider piloting vessel routes that avoid aggregations and limit repeated close approaches. "
+        "Record traffic, acoustic spectra, and penguin behavior for comparison with concurrent control areas. "
+        "The radius can guide monitoring distances. Navigation management also requires local vessel noise, sea-state, route, and group activity data.",
+        "[Full radii](radius.csv) · [Acoustic and behavioral curves](effects.csv) · [Environmental and participation scenarios](unified_scenarios.csv) · "
+        "[Question 3 model source and alignment checks](q3_model_source.json)",
     ])
-    (output / "第四问答案.md").write_text("\n\n".join(sections) + "\n", encoding="utf-8")
+    (output / "q4_answer.md").write_text("\n\n".join(sections) + "\n", encoding="utf-8")

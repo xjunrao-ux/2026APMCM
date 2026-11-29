@@ -1,18 +1,20 @@
+from pathlib import Path
+
 # -*- coding: utf-8 -*-
-"""用 Data02 看：企鹅到底在哪些距离响应了？响应率随距离怎么变？"""
+"""Summarize the playback distances and observed response rates in Data02."""
 import pandas as pd
 import numpy as np
 
-DATA = r"C:\Users\34232\Documents\GitHub\2026APMCM\题目与要求\date\Data02_AfricanPenguins_playbacks_data.csv"
+DATA = next(Path(__file__).resolve().parents[2].glob("*/date/Data02_AfricanPenguins_playbacks_data.csv"))
 df = pd.read_csv(DATA)
 
 calls = df[df.Type == "call"].copy()
 controls = df[df.Type == "control"].copy()
 
-print("== Data02 距离取值（自然声）==")
+print("== Data02 distances for natural calls ==")
 print(calls.Distance.value_counts().sort_index().to_string())
 
-print("\n== 各距离：自然声 vs 对照 的响应率 ==")
+print("\n== Observed response rates by distance and treatment ==")
 rows = []
 for d, g in calls.groupby("Distance"):
     c = controls[controls.Distance == d]
@@ -25,6 +27,6 @@ for d, g in calls.groupby("Distance"):
 res = pd.DataFrame(rows).sort_values("Distance")
 print(res.round(3).to_string(index=False))
 
-print("\n== 各距离 × 叫声类型：自然声响应率 ==")
+print("\n== Natural-call response rates by distance and call type ==")
 piv = calls.pivot_table(index="Distance", columns="CallType", values="ResponseYesNo", aggfunc="mean")
 print(piv.round(3).to_string())

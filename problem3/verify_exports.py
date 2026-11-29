@@ -104,7 +104,7 @@ def verify_supplements(data_path, output, intensity, times, q2_results=None):
 def main(q2_results=None,output=None):
     here = Path(__file__).resolve().parent
     output = here / "results" if output is None else Path(output)
-    data_path=here.parent / "题目与要求/date/Data02_AfricanPenguins_playbacks_data.csv"
+    data_path=next(here.parent.glob("*/date/Data02_AfricanPenguins_playbacks_data.csv"))
     data = pd.read_csv(data_path)
     overall, combos, times, intensity = [
         pd.read_csv(output / f"q3_{name}_predictions.csv")
@@ -143,7 +143,7 @@ def main(q2_results=None,output=None):
         assert exact[row.behavior + "YesNo"].sum() == row.events_exact
         actual=exact.loc[exact[row.behavior+"YesNo"].eq(1),row.behavior+"Latency"]
         assert np.isclose(actual.median(),row.observed_median_if_event_s,equal_nan=True)
-        status="无该条件观测" if exact.empty else ("无响应" if actual.empty else "观察到响应")
+        status="No matching playback" if exact.empty else ("No response observed" if actual.empty else "Response observed")
         assert row.observed_status==status
         cell=data[data.CallType.eq(row.CallType)]
         assert cell[row.behavior+"YesNo"].sum()==row.events_in_call_all_contexts

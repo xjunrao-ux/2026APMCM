@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-两阶段回应模型：在分级阈值下游接一个"带地板"的回应概率，解释"200m 仍回应"。
+Two-stage response model with a baseline response probability below the recognition threshold.
 
-    P(回应) = P(识别|F) · p_rec + (1 − P(识别|F)) · p_base
-    P(识别|F) = sigmoid 软阈值 = 1 / (1 + e^{−k(F−τ)})
+    P(response) = P(recognition|F) · p_rec + (1 − P(recognition|F)) · p_base
+    P(recognition|F) = 1 / (1 + exp(−k(F−τ)))
 
-    τ     = 0.5   （潜在识别中点，阈值方案不动）
-    k     = 20    （sigmoid 陡度，越大越接近硬阈值）
-    p_rec = 0.647 （识别后的回应率 ≈ 自然声实测回应率）
-    p_base= 0.129 （未识别时的基线回应率 ≈ 对照声实测回应率）
+    τ      = 0.5   (recognition midpoint)
+    k      = 20    (higher values approach a hard threshold)
+    p_rec  = 0.647 (response after recognition, approximated by the observed natural-call rate)
+    p_base = 0.129 (baseline response, approximated by the observed control rate)
 
-关键：F 低于 τ 时 P(识别)→0，但第二项 (1−P(识别))·p_base ≈ 0.129 给出"地板回应"，
-     数值上自然解释"200m（F≈0.4 略低于 0.5）仍有回应"，无需改阈值。
+As fidelity drops below τ, the response probability approaches p_base.
+This allows for responses at 200 m, where F is about 0.4.
 """
 from pathlib import Path
 
@@ -22,8 +22,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
 
-DATA_DIR = Path(r"G:\亚太数模\2026APMCM\题目与要求\date")
-GAM_CSV = Path(r"G:\亚太数模\2026APMCM\problem2\results\gam_predictions.csv")
+DATA_DIR = next(Path(__file__).resolve().parents[2].glob("*/date/Code2_AfricanPenguins_signal_degradation.R")).parent
+GAM_CSV = Path(__file__).resolve().parents[1] / "results/gam_predictions.csv"
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "results"
 
@@ -83,13 +83,13 @@ def main():
             df.columns = [int(float(str(c).replace("m", ""))) for c in df.columns]
             means[ci, mi] = df.astype(float).mean(axis=0).to_numpy()
     w = critic_weights(means.transpose(0, 2, 1).reshape(-1, 3))
-    F = np.einsum("m,cmd->cd", w, gam)          # (3, N) CRITIC 加权保真度
+    F = np.einsum("m,cmd->cd", w, gam)          # CRITIC-weighted fidelity by call and grid point.
 
-    # 在实测回放距离上算 F 和 P(回应)
-    print(f"两阶段模型参数：τ={TAU}, k={K}, p_rec={P_REC}, p_base={P_BASE}")
-    print(f"\nCRITIC 权重：声谱图 {w[0]:.3f} / 幅度谱 {w[1]:.3f} / 包络 {w[2]:.3f}\n")
-    print("实测回放距离上的 F 与预测回应率 P(回应)：")
-    print(f"{'距离':<8}{'叫声':<6}{'F':>8}{'P(识别|F)':>10}{'P(回应)':>10}")
+    # Calculate fidelity and response at the observed distances.
+    print(f"Two-stage model parameters: τ={TAU}, k={K}, p_rec={P_REC}, p_base={P_BASE}")
+    print(f"\nCRITIC weights: spectrogram {w[0]:.3f} / spectrum {w[1]:.3f} / envelope {w[2]:.3f}\n")
+    print("Fidelity and predicted response probabilities at the observed distances")
+    print(f"{'Distance':<10}{'Call':<6}{'F':>8}{'P(recognition|F)':>18}{'P(response)':>14}")
     play_dists = [50, 100, 150, 200]
     rows = []
     for d in play_dists:
@@ -100,7 +100,7 @@ def main():
             print(f"{d:<8}{c:<6}{f:>8.3f}{sigmoid(f):>10.3f}{pr:>10.3f}")
     pd.DataFrame(rows).to_csv(OUT / "two_stage_response.csv", index=False, encoding="utf-8-sig")
 
-    # 图
+    # Plot model predictions and observed response rates.
     pb = pd.read_csv(DATA_DIR / "Data02_AfricanPenguins_playbacks_data.csv")
     calls = pb[pb.Type == "call"]
     ctrl = pb[pb.Type == "control"]
@@ -108,31 +108,31 @@ def main():
     rc0 = ctrl.groupby("Distance").ResponseYesNo.mean()
 
     colors = {"flat": "#7CCD7C", "mod": "#8B4726", "tv": "#27408B"}
-    labels = {"flat": "平直型 flat", "mod": "调制型 mod", "tv": "双声型 tv"}
+    labels = {"flat": "Flat", "mod": "Modulated", "tv": "Two-voice"}
     fig, ax = plt.subplots(figsize=(9, 6), dpi=200)
     for ci, c in enumerate(CALLS):
         ax.plot(grid, response_rate(F[ci]), color=colors[c], lw=2.2,
-                label=f"{labels[c]} P(回应)")
+                label=f"{labels[c]} P(response)")
     ax.axhline(P_REC, color="k", ls="--", lw=1)
     ax.text(4.2, P_REC + 0.01, f"p_rec={P_REC}", fontsize=9)
     ax.axhline(P_BASE, color="gray", ls="--", lw=1)
-    ax.text(4.2, P_BASE + 0.01, f"p_base={P_BASE}（地板）", fontsize=9, color="gray")
+    ax.text(4.2, P_BASE + 0.01, f"Baseline p_base={P_BASE}", fontsize=9, color="gray")
     ax.axvline(200, color="gray", ls=":", lw=1)
     ax.scatter(rc.index, rc.values, s=60, color="#C00000", marker="o",
-               zorder=5, edgecolor="white", label="自然声实测回应率")
+               zorder=5, edgecolor="white", label="Observed natural-call response")
     ax.scatter(rc0.index, rc0.values, s=40, color="gray", marker="x",
-               zorder=5, label="对照实测回应率")
+               zorder=5, label="Observed control response")
     ax.set_xscale("log")
     ax.set_xticks(DIST); ax.set_xticklabels([str(int(d)) for d in DIST])
-    ax.set_xlabel("传播距离 distance (m)")
-    ax.set_ylabel("回应率 P(回应)")
+    ax.set_xlabel("Propagation distance (m)")
+    ax.set_ylabel("Response probability")
     ax.set_ylim(0, 1)
     ax.grid(ls=":", alpha=0.4)
     ax.legend(fontsize=9, frameon=False, loc="center right")
-    ax.set_title("两阶段回应模型：软阈值 + 地板回应（解释 200m 仍回应）")
+    ax.set_title("Two-stage response model with soft recognition and baseline response")
     fig.tight_layout()
     fig.savefig(OUT / "two_stage_response.png")
-    print(f"\n图已保存：{OUT / 'two_stage_response.png'}")
+    print(f"\nSaved {OUT / 'two_stage_response.png'}")
 
 
 if __name__ == "__main__":

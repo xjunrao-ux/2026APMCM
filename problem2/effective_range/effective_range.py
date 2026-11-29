@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-第二问后期：有效通信距离估计 + 不确定度范围 + 敏感性分析 + 稳健性比较。
+Question 2: effective communication ranges, uncertainty, and sensitivity.
 
-只使用 Data03–11（传播相关性），不使用 Data02。
+This analysis uses propagation correlations from Data03–11.
 
-主流程：
-  1) 读 9 张相关性表，得到 63 个「叫声×通道×距离」单元均值；
-  2) CRITIC 客观赋权确定包络权重 w_env（频谱两条平分 1-w_env）；
-  3) 信噪比退化模型 μ(d)=a/√(1+(d/L)²) 逐通道拟合（频谱组共享 L，包络单独 L）；
-  4) 合成 F(d)，在 τ=0.5(潜在识别) 与 τ=0.7(可靠识别) 下首次穿阈求有效距离 D(τ)；
-  5) 不确定度：删一距离重拟合；缺缺失压力测试（缺失→Q25 / 缺失→0）；
-  6) 敏感性：阈值扫描 τ∈(0,1)；包络权重扫描 w_env∈[0,1]；
-  7) 稳健性比较与结论。
+Workflow:
+  1. Compute 63 cell means by call, channel, and distance.
+  2. Derive CRITIC envelope weight w_env and divide 1−w_env equally between the spectral channels.
+  3. Fit μ(d)=a/√(1+(d/L)²) with one shared scale for the spectral channels and one envelope scale.
+  4. Find the first threshold crossing of F(d) for potential (0.5) and reliable (0.7) recognition.
+  5. Refit after omitting each distance and replace missing values with Q25 or zero in stress tests.
+  6. Sweep recognition thresholds and envelope weights.
+  7. Compare rankings for robustness.
 """
 from pathlib import Path
 
@@ -22,7 +22,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
 
-DATA_DIR = Path(r"C:\Users\34232\Documents\GitHub\2026APMCM\题目与要求\date")
+DATA_DIR = next(Path(__file__).resolve().parents[2].glob("*/date/Code2_AfricanPenguins_signal_degradation.R")).parent
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "results"
 OUT.mkdir(exist_ok=True)
@@ -46,7 +46,7 @@ def setup_font():
 
 
 def load_raw():
-    """返回 (3叫声,3通道,300样本,7距离) 原始相关值（含 NaN）。"""
+    """Return raw correlations (3 calls, 3 channels, 300 samples, 7 distances), including NaNs."""
     raw = np.full((3, 3, 300, 7), np.nan)
     for mi in range(3):
         for ci in range(3):
@@ -71,7 +71,7 @@ def retention(d, L):
 
 
 def fit_snr(means, keep):
-    """信噪比模型拟合。means:(3,3,7)，keep: 长度为7的布尔掩码。"""
+    """Fit the SNR model to means (3, 3, 7) using a seven-element distance mask."""
     L_grid = np.geomspace(4, 1500, 401)
     groups = [(0, 1), (2,)]
     d = DIST[keep]
@@ -99,7 +99,7 @@ def predict_snr(params, d):
 
 
 def fidelity(channels, w_env):
-    """包络权重 w_env，频谱两条平分 1-w_env。channels:(3,3,N)。"""
+    """Combine channel curves using w_env and two equal spectral weights of (1−w_env)/2."""
     w = np.array([(1 - w_env) / 2, (1 - w_env) / 2, w_env])
     return np.einsum("m,cmd->cd", w, channels)
 
@@ -107,10 +107,10 @@ def fidelity(channels, w_env):
 def crossing(d, y, tau):
     below = np.flatnonzero(y < tau)
     if not len(below):
-        return np.inf                    # 未跌破 → ≥256
+        return np.inf                    # At or above threshold through 256 m.
     j = below[0]
     if j == 0:
-        return -np.inf                   # 4m 即低于阈值
+        return -np.inf                   # Below threshold at 4 m.
     f = (tau - y[j - 1]) / (y[j] - y[j - 1])
     l, r = d[j - 1], d[j]
     return l * (r / l) ** f
@@ -134,18 +134,18 @@ def main():
     X = means.transpose(0, 2, 1).reshape(-1, 3)          # (21,3)
     w_crit = critic_weights(X)
     w_env = w_crit[2]
-    print(f"CRITIC 权重：声谱图 {w_crit[0]:.4f} / 幅度谱 {w_crit[1]:.4f} / 包络 {w_crit[2]:.4f}")
+    print(f"CRITIC weights: spectrogram {w_crit[0]:.4f} / spectrum {w_crit[1]:.4f} / envelope {w_crit[2]:.4f}")
 
     params_full = fit_snr(means, np.ones(7, dtype=bool))
 
-    # ---------- 1) 主结果：两条判据下的有效距离 ----------
-    print("\n== 主结果：有效通信距离 D(τ)（信噪比模型 × CRITIC 权重）==")
+    # Main threshold crossings.
+    print("\n== Effective communication ranges D(τ), SNR with CRITIC weights ==")
     D_full = {t: D_of(params_full, w_env, t) for t in TAUS}
-    print(f"{'call':<6}{'D(0.5)潜在':>12}{'D(0.6)':>10}{'D(0.7)可靠':>12}")
+    print(f"{'Call':<6}{'D(0.5)':>12}{'D(0.6)':>10}{'D(0.7)':>12}")
     for ci, c in enumerate(CALLS):
         print(f"{c:<6}{D_full[0.5][ci]:>10.1f} m{D_full[0.6][ci]:>8.1f} m{D_full[0.7][ci]:>10.1f} m")
 
-    # ---------- 2) 删一距离不确定度 ----------
+    # Refit after leaving out each distance.
     loo_rows, range_rows = [], []
     for omit in range(7):
         keep = np.ones(7, dtype=bool); keep[omit] = False
@@ -156,8 +156,8 @@ def main():
                 loo_rows.append(dict(omitted_m=int(DIST[omit]), threshold=t, call=c, D=d[ci]))
     loo = pd.DataFrame(loo_rows)
     loo.to_csv(OUT / "leave_one_out.csv", index=False, encoding="utf-8-sig")
-    print("\n== 删一距离不确定度范围 ==")
-    print(f"{'call':<6}{'判据':<6}{'全数据D':>10}{'删距min':>10}{'删距max':>10}{'删失折数':>8}")
+    print("\n== Leave-one-distance-out range bounds ==")
+    print(f"{'Call':<6}{'Threshold':<10}{'Full-data D':>12}{'Min':>10}{'Max':>10}{'Censored':>10}")
     for ci, c in enumerate(CALLS):
         for t in (0.5, 0.7):
             sub = loo[(loo.call == c) & (loo.threshold == t)].D
@@ -169,8 +169,8 @@ def main():
             print(f"{c:<6}{t:<6}{full:>8.1f} m{fin.min():>8.1f} m{fin.max():>8.1f} m{cen:>8}")
     pd.DataFrame(range_rows).to_csv(OUT / "effective_range.csv", index=False, encoding="utf-8-sig")
 
-    # ---------- 3) 缺缺失压力测试 ----------
-    print("\n== 缺缺失压力测试（缺失→Q25 / 缺失→0）D(τ) ==")
+    # Sensitivity to missing propagation correlations.
+    print("\n== Range D(τ) with missing values set to Q25 or zero ==")
     q25 = np.nanquantile(raw, 0.25, axis=2)              # (3,3,7)
     scen = {
         "available": means,
@@ -194,7 +194,7 @@ def main():
             line += f"  {t}: " + "/".join(f"{c}={fmt(d[c])}" for c in CALLS)
         print(line)
 
-    # ---------- 4) 阈值扫描 ----------
+    # Threshold sweep.
     tau_grid = np.linspace(0.05, 0.95, 91)
     F_full = fidelity(predict_snr(params_full, GRID), w_env)
     sweep = []
@@ -204,7 +204,7 @@ def main():
     sweep = pd.DataFrame(sweep)
     sweep.to_csv(OUT / "threshold_sweep.csv", index=False, encoding="utf-8-sig")
 
-    # ---------- 5) 权重扫描 ----------
+    # Envelope weight sweep.
     w_grid = np.linspace(0, 1, 101)
     wsweep = []
     for w in w_grid:
@@ -215,39 +215,39 @@ def main():
     wsweep = pd.DataFrame(wsweep)
     wsweep.to_csv(OUT / "weight_sweep.csv", index=False, encoding="utf-8-sig")
 
-    # 找 tv/mod 在 0.5、0.7 下的排序翻转点
-    print("\n== 权重扫描：tv 与 mod 的排序翻转点 ==")
+    # Find where the tv/mod ranking reverses at thresholds 0.5 and 0.7.
+    print("\n== Envelope weight at which the tv/mod ranking changes ==")
     for t in (0.5, 0.7):
         sub = wsweep[wsweep.threshold == t].pivot(index="envelope_weight", columns="call", values="D")
         diff = sub["tv"] - sub["mod"]
         flip = w_grid[np.where(np.diff(np.signbit(diff)))[0]]
         if len(flip):
-            print(f"  τ={t}: tv-mod 差符号翻转于包络权重 w≈{flip[0]:.3f}")
+            print(f"  τ={t}: tv−mod changes sign near w={flip[0]:.3f}")
         else:
-            print(f"  τ={t}: 0–1 范围内 tv/mod 排序不变")
+            print(f"  τ={t}: tv/mod ranking is constant in [0, 1]")
 
-    # ---------- 6) 稳健性：各距离 F 与远距离排序 ----------
+    # Compare fidelity and rankings at the observed distances.
     F_at_dist = fidelity(predict_snr(params_full, DIST), w_env)  # (3,7)
-    print("\n== 稳健性：各距离 CRITIC 加权 F ==")
+    print("\n== CRITIC-weighted fidelity at observed distances ==")
     print(f"{'distance':<10}" + "".join(f"{c:>10}" for c in CALLS))
     for k, dd in enumerate(DIST):
         print(f"{int(dd):<10}" + "".join(f"{F_at_dist[ci, k]:>10.3f}" for ci in range(3)))
     for dd, k in [(128, 5), (256, 6)]:
         order = [CALLS[i] for i in np.argsort(-F_at_dist[:, k])]
-        print(f"  {dd} m 排序: {' > '.join(order)}")
+        print(f"  {dd} m ranking: {' > '.join(order)}")
 
-    # ---------- 图 ----------
+    # Plot threshold and weight sensitivity.
     colors = {"flat": "#7CCD7C", "mod": "#8B4726", "tv": "#27408B"}
-    labels = {"flat": "平直型 flat", "mod": "调制型 mod", "tv": "双声型 tv"}
+    labels = {"flat": "Flat", "mod": "Modulated", "tv": "Two-voice"}
 
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(12.5, 5), dpi=200)
     for ci, c in enumerate(CALLS):
         s = sweep[sweep.call == c]
         d = s.D.replace([np.inf, -np.inf], [256, 4]).to_numpy()
         a1.plot(s.threshold, d, color=colors[c], lw=2, label=labels[c])
-    a1.set_xlabel("识别阈值 τ")
-    a1.set_ylabel("有效通信距离 D (m)")
-    a1.set_title("阈值敏感性（CRITIC 权重）")
+    a1.set_xlabel("Recognition threshold τ")
+    a1.set_ylabel("Effective communication distance D (m)")
+    a1.set_title("Threshold sensitivity (CRITIC weights)")
     a1.grid(ls=":", alpha=0.4); a1.legend(frameon=False)
 
     for t, ls in [(0.5, "-"), (0.7, "--")]:
@@ -259,14 +259,14 @@ def main():
     a2.axvline(w_env, color="k", ls=":", lw=1)
     a2.text(w_env, 245, f"CRITIC w={w_env:.2f}", rotation=90, fontsize=8, va="top")
     a2.axvline(1 / 3, color="gray", ls=":", lw=1)
-    a2.text(1 / 3, 245, "等权 1/3", rotation=90, fontsize=8, va="top")
-    a2.set_xlabel("包络权重 w（频谱平分 1−w）")
-    a2.set_ylabel("有效通信距离 D (m)")
-    a2.set_title("权重敏感性")
+    a2.text(1 / 3, 245, "Equal weights", rotation=90, fontsize=8, va="top")
+    a2.set_xlabel("Envelope weight w (equal remaining spectral weights)")
+    a2.set_ylabel("Effective communication distance D (m)")
+    a2.set_title("Weight sensitivity")
     a2.grid(ls=":", alpha=0.4); a2.legend(fontsize=8, frameon=False)
     fig.tight_layout()
     fig.savefig(OUT / "sensitivity.png")
-    print(f"\n图已保存：{OUT / 'sensitivity.png'}")
+    print(f"\nSaved {OUT / 'sensitivity.png'}")
 
 
 if __name__ == "__main__":

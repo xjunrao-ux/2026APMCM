@@ -1,11 +1,11 @@
-# Data02 数据审计
+# Data02 audit
 
-原始表 278 行、40 列；139 个实验均为一次自然声和一次控制声。组内有 90 对距离改变，2 对企鹅数改变。距离范围 5–200 m，中位数 80 m；群体范围 1–40 只，中位数 8 只。全部 29 个音轨标识均有记录，跨类型重名 0 个；控制声仅一条，跨音轨推广受限。
+The source table has 278 rows and 40 columns. Each of the 139 experiments paired a natural-call playback with a control. Distance varied within 90 pairs and group size within 2 pairs. Distances span 5–200 m (median 80 m). Group sizes span 1–40 (median 8). All 29 track identifiers appear, with 0 labels shared across types. A single control track limits generalization across controls.
 
-补充一给出了 139 个被试群体的规模分布。为让每个实验只计一次，分别在自然声和控制声记录中取中位数，结果为 8 只和 8 只。主模型使用各次回放的实测值，代表条件使用全表中位数 8 只。[群体规模分布图](../../题目与要求/date/Supplementary1_Distribution_of_African_penguin_group_sizes.pdf)
+Supplementary 1 shows group sizes across 139 experiments. Counting each experiment once in each arm gives medians of 8 penguins for natural calls and 8 for controls. Fitting uses each playback's observed group size. Representative predictions use the pooled median of 8. [Group size distribution](../../题目与要求/date/Supplementary1_Distribution_of_African_penguin_group_sizes.pdf)
 
-总体标记与任一目标行为不一致共 0 行。八类频数见 combo_counts.csv，完整原始冲突记录见 audit_discrepancies.csv（同一行可能涉及两个字段）。抬头有 9 条即时事件。接近标记为零却有潜伏期的记录有 5 条，其潜伏期主分析记为 60 秒右删失。鸣叫标记为零却有时间的记录有 4 条。替代编码结果见 sensitivity.csv。
+The overall response flag and the union of target behaviors disagree in 0 rows. See combo_counts.csv for the eight combination counts and audit_discrepancies.csv for raw conflicts, which may involve multiple fields per row. There are 9 immediate heads-up events. There are 5 approach latencies recorded with a zero event flag. The main latency analysis right-censors them at 60 seconds. There are 4 analogous vocalizations. Alternative encodings are in sensitivity.csv.
 
-逐行检查发现，VocalRelNCalls 在 278/278 行等于 max(播放后次数−播放前次数, 0)，VocalYesNo 与 VocalRelNCalls>0 一致 278 行。因此原始鸣叫次数为正与鸣叫响应标记可能不同。强度使用实际播放后次数，并控制播放前次数。VR1–VR19 是同一次播放的连续回应叫声标签，其缺失见 field_audit.csv。原始 NA、空字符串和字符 0 各自计数，原文件未改写。
+VocalRelNCalls equals max(post-playback count minus pre-playback count, 0) in 278/278 rows. VocalYesNo equals the indicator for VocalRelNCalls > 0 in 278 rows. Positive raw counts and response flags can therefore differ. Intensity uses the recorded post-playback count, adjusting for the pre-playback count. VR1–VR19 label consecutive calls within a playback. See field_audit.csv for separate counts of NA, empty strings, and literal zeros.
 
-各条件的观测量、距离覆盖见 design_audit.csv；音轨重复次数见 track_audit.csv。60 秒窗由原研究方法及表 1 确认。[实验协议](https://ore.eu/article/view/1538/version/2510)
+See design_audit.csv for counts and distance coverage and track_audit.csv for track reuse. The original methods and Table 1 specify a 60-second window. [Experimental protocol](https://ore.eu/article/view/1538/version/2510)
