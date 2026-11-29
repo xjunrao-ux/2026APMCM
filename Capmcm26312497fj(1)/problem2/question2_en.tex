@@ -1,0 +1,123 @@
+\subsection{Problem 2: Acoustic Fidelity and Effective Communication Range}
+
+We compared the long-range propagation of three African penguin call types: flat, modulated, and two-voice. Using recordings at 1\,m as the reference, we modeled the distance-dependent decay of three acoustic correlations and combined them into a common fidelity measure. The effective communication range was the first distance at which fidelity fell below the specified threshold. At the potential-recognition threshold of 0.5, the estimated ranges were 175.1\,m for two-voice calls, 148.3\,m for modulated calls, and 76.1\,m for flat calls. At 0.7, modulated and two-voice calls had similar ranges, and their ranking depended on the weights and propagation model.
+
+\subsubsection{Data and Propagation Models}
+
+Data03--11 cover seven propagation distances from 4 to 256\,m: 4, 8, 16, 32, 64, 128, and 256\,m. Spectrogram correlation measures the preservation of time--frequency structure. Amplitude-spectrum correlation measures similarity in the distribution of energy across frequencies, and amplitude-envelope correlation measures similarity in the temporal pattern of amplitude. Of the 18,900 entries across nine tables, 17,550 were valid. The primary analysis used the available observations. For two-voice calls at 128\,m, each channel had only 190 valid entries, motivating a sensitivity analysis of the long-range ranking.
+
+Let $r_{i,k,m}$ be the $i$th valid correlation for call type $k$ and acoustic measure $m$, and let $d_i$ be the propagation distance in meters. Following Code2 supplied with the problem, we fitted a Gaussian generalized additive model (GAM) separately for each call type and acoustic measure:
+
+\[
+r_{i,k,m}=\beta_{0,k,m}+s_{k,m}(d_i)+\varepsilon_{i,k,m}.
+\]
+
+The smooth used a basis dimension of 3, with smoothing estimated by restricted maximum likelihood. Each model predicted the channel mean $\widehat{\mu}_{k,m}(d)$ over 4--256\,m on a 0.1\,m grid. We held out each of 8, 16, 32, 64, and 128\,m in turn and evaluated all models against the same 45 held-out cell means. The GAM had the lowest interpolation RMSE (0.0584), compared with isotonic linear interpolation (0.0632) and the signal-to-noise-ratio model (0.0693), and was selected as the primary model.
+
+
+
+Figures~\ref{fig:q2-panel-a}, \ref{fig:q2-panel-b}, and \ref{fig:q2-panel-c} show the channel-specific decay for the three call types. Triangles, circles, and squares denote spectrogram, amplitude-spectrum, and amplitude-envelope correlations, respectively.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/q2_panel_a.png}
+\caption{Propagation of flat calls by acoustic channel.}
+\label{fig:q2-panel-a}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/q2_panel_b.png}
+\caption{Propagation of modulated calls by acoustic channel.}
+\label{fig:q2-panel-b}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/q2_panel_c.png}
+\caption{Propagation of two-voice calls by acoustic channel.}
+\label{fig:q2-panel-c}
+\end{figure}
+
+\subsubsection{Composite Acoustic Fidelity}
+
+We applied one set of CRITIC weights to all three call types so that their fidelity scores were comparable. We formed a $21\times3$ matrix of cell means across call types and measured distances and applied min--max scaling to each column. Let $\sigma_m$ be the standard deviation of normalized measure $m$ and $\rho_{mj}$ its correlation with measure $j$. The information score and weight are
+
+\[
+C_m=\sigma_m\sum_j(1-\rho_{mj}),\qquad
+w_m=\frac{C_m}{\sum_j C_j}.
+\]
+
+The standard deviation captures variation across observed conditions, and the correlations capture redundancy across measures. The weights for the spectrogram, amplitude spectrum, and amplitude envelope were 0.2752, 0.2636, and 0.4612, respectively. Composite fidelity combines the GAM predictions on their original correlation scale:
+
+\[
+F_k(d)=\sum_m w_m\widehat{\mu}_{k,m}(d).
+\]
+
+Figure~\ref{fig:q2-panel-d} shows the resulting curves. At 64\,m, for example, the two-voice curve gives $F_{\mathrm{tv}}(64)\approx0.693$. This value describes the acoustic similarity of the propagated signal to the reference recording. The three call types share the same weights and have separately fitted channel curves.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/q2_panel_d.png}
+\caption{Composite acoustic fidelity. Dots mark threshold crossings. Shading shows the approximate $\pm1$ SE band.}
+\label{fig:q2-panel-d}
+\end{figure}
+
+\subsubsection{Recognition Thresholds and Effective Ranges}
+
+The minimum fidelity thresholds for potential recognition, recognition, and reliable recognition were set to 0.5, 0.6, and 0.7, respectively. These thresholds define increasingly stringent acoustic criteria. Estimating actual recognition probabilities would require behavioral calibration.
+
+For a given threshold $\tau$, we searched outward from the nearest measured distance, 4\,m, for the first point where $F_k(d)<\tau$. The crossing was interpolated on the log-distance scale between adjacent grid points. If fidelity was already below the threshold at 4\,m, no qualifying range was identified from the start of the measured interval. If it remained above or at the threshold through 256\,m, the range was reported as at least 256\,m.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Effective communication ranges at three fidelity thresholds (m).}
+\label{tab:q2-revised-distance}
+\begin{tabular}{lccc}
+\toprule
+Call type & Potential (0.5) & Recognition (0.6) & Reliable (0.7) \\
+\midrule
+Flat & 76.1 [75.2--77.0] & 50.4 [49.4--51.5] & 27.0 [25.8--28.2] \\
+Modulated & 148.3 [146.5--150.0] & 103.3 [101.5--105.2] & 55.5 [54.1--56.8] \\
+Two-voice & 175.1 [174.4--175.7] & 133.3 [132.3--134.2] & 53.4 [49.6--56.6] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Brackets in Table~\ref{tab:q2-revised-distance} give approximate ranges. We interpolated the standard errors of the measured channel means to the prediction grid and combined them as $\mathrm{SE}_F(d)=\sqrt{\sum_m w_m^2\,\mathrm{SE}_m(d)^2}$, holding the weights fixed and omitting cross-channel covariances. The endpoints are the first crossings of $F_k(d)-\mathrm{SE}_F(d)$ and $F_k(d)+\mathrm{SE}_F(d)$. They describe the effect of shifting fidelity by one standard error and have no assigned confidence level. Because some correlations share recordings, their effective sample sizes may be smaller than the numbers of available coefficients.
+
+At 0.5, two-voice calls met the criterion about 26.8\,m farther away than modulated calls, and flat calls crossed the threshold first. At 0.7, the estimate for modulated calls exceeded that for two-voice calls by about 2.1\,m, and their approximate ranges overlapped.
+
+\subsubsection{Sensitivity Analysis and Long-Range Propagation}
+
+Figure~\ref{fig:q2-panel-e} shows that the two-voice range was particularly sensitive near the strict threshold. Raising the threshold from 0.69 to 0.70 reduced its estimated range from 67.9 to 53.4\,m, while the modulated range fell from 60.4 to 55.5\,m. Their ranking reversed because the two-voice fidelity curve is relatively flat near this threshold, so a small change in required fidelity moves the crossing substantially.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/q2_panel_e.png}
+\caption{Threshold sensitivity with fixed CRITIC weights. Triangles indicate ranges of at least 256\,m. Crosses indicate failure to reach the threshold at 4\,m.}
+\label{fig:q2-panel-e}
+\end{figure}
+
+In Figure~\ref{fig:q2-panel-f}, the envelope weight varies from 0 to 1, and the other two channels split the remaining weight equally. Two-voice calls ranked first throughout this scan at a threshold of 0.5. At 0.7, modulated and two-voice calls changed rank between envelope weights of 0.45 and 0.46. At the same threshold, the GAM ranked two-voice calls first under entropy and equal weighting, while the signal-to-noise-ratio model ranked modulated calls first under all three weighting schemes. The strict-threshold ranking therefore depends on both the channel weights and the shape of the fitted curves.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/q2_panel_f.png}
+\caption{Sensitivity to the envelope weight. The vertical gray band marks the interval where the ranking reverses.}
+\label{fig:q2-panel-f}
+\end{figure}
+
+To assess sensitivity to missing values, we held the fitted GAM curves and CRITIC weights fixed. At each measured distance and for each channel, we multiplied the missing fraction by the difference between a replacement value and the observed mean. We interpolated the corrections on the log-distance scale and combined them with the same weights. At a threshold of 0.5, replacing missing entries with their cell's lower quartile yielded ranges of 72.6, 140.0, and 171.5\,m for flat, modulated, and two-voice calls. Setting missing entries to zero yielded 55.9, 107.7, and 100.5\,m, respectively, putting modulated calls first under this extreme assumption.
+
+\subsubsection{Playback Evidence and Conclusions}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/fidelity_vs_playback.pdf}
+\caption{Acoustic fidelity and playback responses. The upper panel shows fidelity by call type. The lower panel shows observed response fractions for natural calls pooled across types and for control sounds. Labels give the number of trials with a response over the total number of trials.}
+\label{fig:q2-revised-3}
+\end{figure}
+
+At 200\,m, all three fitted fidelity curves were below 0.5 (Figure~\ref{fig:q2-revised-3}). Data02 nevertheless recorded a response in all 5 natural-call trials and in 2 of 12 control trials at this distance. The natural-call observations pool call types, and the sample at 200\,m is small. The comparison illustrates the distinction between an acoustic threshold and an observed group response. These pooled counts cannot calibrate call-specific recognition thresholds.
+
+Under the tested propagation conditions and the potential-recognition criterion, two-voice calls retained acoustic fidelity over the longest distance, followed by modulated and flat calls. Under the reliable-recognition criterion, the estimated ranges for modulated and two-voice calls were close, and their ranking changed with the threshold, channel weights, and fitted propagation model.
